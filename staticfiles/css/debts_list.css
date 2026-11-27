@@ -1,0 +1,266 @@
+/* ===== Debts List Page ===== */
+
+/* Header */
+.debts-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.debts-list-header h2 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #dc2626;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.debts-list-header h2 i {
+  font-size: 1.4rem;
+}
+
+/* KPI */
+.debts-list-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.debts-list-kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+.debts-list-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.debts-list-kpi .kpi-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+.debts-list-kpi.kpi-count .kpi-icon {
+  background: rgba(59, 130, 246, 0.12);
+  color: #3b82f6;
+}
+.debts-list-kpi.kpi-total .kpi-icon {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+.debts-list-kpi .kpi-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  line-height: 1.2;
+}
+.debts-list-kpi .kpi-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Debt Card */
+.debt-simple-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: var(--transition);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.debt-simple-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+/* Top */
+.debt-simple-card .card-top {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  color: #fff;
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.debt-simple-card .card-top .customer-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.debt-simple-card .card-top .avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.debt-simple-card .card-top h5 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.debt-simple-card .card-top .phone {
+  font-size: 0.78rem;
+  opacity: 0.9;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+/* Amount */
+.debt-simple-card .debt-amount-section {
+  padding: 20px;
+  text-align: center;
+  background: rgba(239, 68, 68, 0.04);
+}
+
+.debt-simple-card .debt-amount {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #dc2626;
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+
+.debt-simple-card .debt-label {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+/* Payment Form */
+.debt-simple-payment-form {
+  padding: 16px 18px;
+  border-top: 1px solid var(--border);
+}
+
+.debt-simple-payment-form .input-group {
+  display: flex;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  transition: var(--transition);
+}
+.debt-simple-payment-form .input-group:focus-within {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+.debt-simple-payment-form input[type="number"] {
+  flex: 1;
+  border: none;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font-size: 0.9rem;
+  outline: none;
+}
+.debt-simple-payment-form input::placeholder {
+  color: var(--text-muted);
+}
+
+.debt-simple-payment-form .btn-pay {
+  background: #10b981;
+  color: #fff;
+  border: none;
+  padding: 10px 18px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: var(--transition);
+}
+.debt-simple-payment-form .btn-pay:hover {
+  background: #059669;
+}
+
+/* Footer */
+.debt-simple-card .card-footer-info {
+  background: var(--bg-main);
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.debt-simple-card .card-footer-info i {
+  font-size: 0.7rem;
+}
+
+/* Empty */
+.debts-list-empty {
+  text-align: center;
+  padding: 80px 20px;
+  color: var(--text-muted);
+}
+.debts-list-empty i {
+  font-size: 4rem;
+  color: #10b981;
+  opacity: 0.4;
+  margin-bottom: 20px;
+  display: block;
+}
+.debts-list-empty h3 {
+  font-size: 1.25rem;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}
+.debts-list-empty p {
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .debts-list-header h2 { font-size: 1.25rem; }
+  .debts-list-kpi-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .debt-simple-card .debt-amount { font-size: 1.6rem; }
+}
+
+@media (max-width: 400px) {
+  .debts-list-kpi-grid { grid-template-columns: 1fr; }
+}

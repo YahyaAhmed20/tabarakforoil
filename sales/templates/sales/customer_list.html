@@ -1,0 +1,160 @@
+{% extends "sales/base_sales.html" %}
+{% load static %}
+
+{% block sales_css %}
+<link rel="stylesheet" href="{% static 'css/customer_list.css' %}">
+{% endblock %}
+
+{% block sales_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="cl-header">
+  <h2><i class="fa-solid fa-users"></i> قائمة العملاء</h2>
+  <a href="{% url 'sales:customer_add' %}" class="btn-add-customer">
+    <i class="fa-solid fa-plus"></i> إضافة عميل جديد
+  </a>
+</div>
+
+<!-- ===== KPI Cards ===== -->
+<div class="cl-kpi-grid">
+  <div class="cl-kpi kpi-all">
+    <div class="kpi-icon"><i class="fa-solid fa-users"></i></div>
+    <div>
+      <div class="kpi-value">{{ page_obj.paginator.count|default:customers|length }}</div>
+      <div class="kpi-label">إجمالي العملاء</div>
+    </div>
+  </div>
+  <div class="cl-kpi kpi-debtors">
+    <div class="kpi-icon"><i class="fa-solid fa-user-clock"></i></div>
+    <div>
+      <div class="kpi-value">{{ debtors_count|default:"—" }}</div>
+      <div class="kpi-label">عملاء عليهم ديون</div>
+    </div>
+  </div>
+  <div class="cl-kpi kpi-total">
+    <div class="kpi-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+    <div>
+      <div class="kpi-value">{{ total_debts|default:"—" }}</div>
+      <div class="kpi-label">إجمالي الديون</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toolbar ===== -->
+<div class="cl-toolbar">
+  <form method="get" class="cl-search-form">
+    <div class="cl-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" name="q" value="{{ request.GET.q }}"
+             placeholder="ابحث بالاسم أو رقم الهاتف...">
+    </div>
+    <button type="submit" class="btn-filter">
+      <i class="fa-solid fa-filter"></i> بحث
+    </button>
+    {% if request.GET.q %}
+    <a href="{% url 'sales:customer_list' %}" class="btn-reset">
+      <i class="fa-solid fa-xmark"></i> مسح
+    </a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- ===== Table ===== -->
+<div class="cl-table-wrapper">
+  <table class="cl-table">
+    <thead>
+      <tr>
+        <th>العميل</th>
+        <th>رقم الهاتف</th>
+        <th>الرصيد الحالي</th>
+        <th width="140">إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in customers %}
+      <tr>
+        <td data-label="العميل">
+          <div class="customer-cell">
+            <div class="customer-avatar">{{ c.name|first|upper }}</div>
+            <span class="customer-name">{{ c.name }}</span>
+          </div>
+        </td>
+        <td data-label="رقم الهاتف">
+          {% if c.phone %}
+          <a href="tel:{{ c.phone }}" class="phone-cell">
+            <i class="fa-solid fa-phone"></i>
+            {{ c.phone }}
+          </a>
+          {% else %}
+          <span style="color:var(--text-muted)">—</span>
+          {% endif %}
+        </td>
+        <td data-label="الرصيد">
+          {% if c.current_balance > 0 %}
+            <span class="balance-pill debt">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              {{ c.current_balance }} ج.م
+            </span>
+          {% else %}
+            <span class="balance-pill clear">
+              <i class="fa-solid fa-circle-check"></i>
+              لا يوجد دين
+            </span>
+          {% endif %}
+        </td>
+        <td data-label="">
+          <div class="cl-actions">
+            <a href="{% url 'sales:pos' %}" class="btn-sell">
+              <i class="fa-solid fa-cash-register"></i> بيع له
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="4">
+          <div class="cl-empty">
+            <i class="fa-solid fa-user-group"></i>
+            <h4>لا يوجد عملاء مسجلين بعد</h4>
+            <p>ابدأ بإضافة أول عميل إلى نظامك</p>
+            <a href="{% url 'sales:customer_add' %}" class="btn-add-customer">
+              <i class="fa-solid fa-plus"></i> إضافة عميل
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Pagination ===== -->
+{% if is_paginated %}
+<div class="cl-pagination">
+  <ul>
+    {% if page_obj.has_previous %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        <i class="fa-solid fa-chevron-right"></i> السابق
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled"><i class="fa-solid fa-chevron-right"></i> السابق</span></li>
+    {% endif %}
+
+    <li><span class="page-btn active">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+    {% if page_obj.has_next %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        التالي <i class="fa-solid fa-chevron-left"></i>
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled">التالي <i class="fa-solid fa-chevron-left"></i></span></li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+{% endblock %}

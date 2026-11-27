@@ -1,0 +1,223 @@
+{% extends "inventory/base_inventory.html" %}
+{% load static %}
+
+{% block inventory_css %}
+<link rel="stylesheet" href="{% static 'css/product_list.css' %}">
+{% endblock %}
+
+{% block inventory_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="plist-header">
+  <h2><i class="fa-solid fa-box"></i> المنتجات</h2>
+  <a href="{% url 'inventory:product_add' %}" class="btn-add-product">
+    <i class="fa-solid fa-plus"></i> إضافة منتج
+  </a>
+</div>
+
+<!-- ===== KPI Cards ===== -->
+<div class="plist-kpi-grid">
+  <div class="plist-kpi kpi-all">
+    <div class="kpi-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
+    <div>
+      <div class="kpi-value">{{ page_obj.paginator.count|default:products|length }}</div>
+      <div class="kpi-label">إجمالي المنتجات</div>
+    </div>
+  </div>
+  <div class="plist-kpi kpi-low">
+    <div class="kpi-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    <div>
+      <div class="kpi-value">{{ low_stock_count|default:"—" }}</div>
+      <div class="kpi-label">مخزون منخفض</div>
+    </div>
+  </div>
+  <div class="plist-kpi kpi-out">
+    <div class="kpi-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+    <div>
+      <div class="kpi-value">{{ out_of_stock_count|default:"—" }}</div>
+      <div class="kpi-label">نفد من المخزون</div>
+    </div>
+  </div>
+  <div class="plist-kpi kpi-value-box">
+    <div class="kpi-icon"><i class="fa-solid fa-sack-dollar"></i></div>
+    <div>
+      <div class="kpi-value">{{ total_value|default:"—" }}</div>
+      <div class="kpi-label">قيمة المخزون</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toolbar: Filters ===== -->
+<div class="plist-toolbar">
+  <form method="get" class="plist-filters">
+    <div class="plist-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" name="q" value="{{ request.GET.q }}" placeholder="ابحث بالاسم أو الكود...">
+    </div>
+
+    <select name="category" class="form-select">
+      <option value="">كل التصنيفات</option>
+      {% for cat in categories %}
+      <option value="{{ cat.pk }}" {% if request.GET.category == cat.pk|stringformat:"d" %}selected{% endif %}>
+        {{ cat.name }}
+      </option>
+      {% endfor %}
+    </select>
+
+    <button type="submit" class="btn-filter">
+      <i class="fa-solid fa-filter"></i> تصفية
+    </button>
+
+    <a href="{% url 'inventory:product_list' %}" class="btn-reset">
+      <i class="fa-solid fa-rotate-right"></i> مسح
+    </a>
+  </form>
+</div>
+
+<!-- ===== Table ===== -->
+<div class="plist-table-wrapper">
+  <table class="plist-table">
+    <thead>
+      <tr>
+        <th>المنتج</th>
+        <th>التصنيف</th>
+        <th>الوحدة</th>
+        <th>سعر البيع</th>
+        <th>حد التنبيه</th>
+        <th width="120">إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for product in products %}
+      <tr>
+        <td data-label="المنتج">
+          <div class="product-cell">
+            <div class="product-avatar">{{ product.name|first|upper }}</div>
+            <div>
+              <div class="product-name-text">{{ product.name }}</div>
+              <span class="product-sku">{{ product.sku }}</span>
+            </div>
+          </div>
+        </td>
+        <td data-label="التصنيف">{{ product.category|default:"—" }}</td>
+        <td data-label="الوحدة">{{ product.base_unit.name|default:"—" }}</td>
+        <td data-label="سعر البيع">
+          <span class="price-value">{{ product.sale_price }}</span>
+        </td>
+        <td data-label="حد التنبيه">{{ product.alert_threshold }}</td>
+        <td data-label="">
+          <div class="plist-actions">
+            <a href="{% url 'inventory:product_edit' product.pk %}"
+               class="btn-icon-sm edit" title="تعديل">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </a>
+            <button type="button"
+                    class="btn-icon-sm delete" title="حذف"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteProductModal"
+                    data-product-name="{{ product.name }}"
+                    data-product-sku="{{ product.sku }}"
+                    data-delete-url="{% url 'inventory:product_delete' product.pk %}">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6">
+          <div class="plist-empty">
+            <i class="fa-solid fa-box-open"></i>
+            <h4>لا توجد منتجات</h4>
+            <p>ابدأ بإضافة أول منتج إلى مخزونك</p>
+            <a href="{% url 'inventory:product_add' %}" class="btn-add-product">
+              <i class="fa-solid fa-plus"></i> إضافة منتج
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Pagination ===== -->
+{% if is_paginated %}
+<div class="plist-pagination">
+  <ul>
+    {% if page_obj.has_previous %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">
+        <i class="fa-solid fa-chevron-right"></i> السابق
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled"><i class="fa-solid fa-chevron-right"></i> السابق</span></li>
+    {% endif %}
+
+    <li><span class="page-btn active">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+    {% if page_obj.has_next %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">
+        التالي <i class="fa-solid fa-chevron-left"></i>
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled">التالي <i class="fa-solid fa-chevron-left"></i></span></li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+<!-- ===== Delete Modal ===== -->
+<div class="modal fade" id="deleteProductModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="deleteProductForm">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            تأكيد حذف المنتج
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">هل أنت متأكد من حذف هذا المنتج؟</p>
+          <div class="product-to-delete">
+            <strong id="deleteProductName">—</strong>
+            <small id="deleteProductSku">—</small>
+          </div>
+          <small class="text-muted d-block mt-3">
+            <i class="fa-solid fa-circle-info"></i>
+            لا يمكن التراجع عن هذه العملية.
+          </small>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            إلغاء
+          </button>
+          <button type="submit" class="btn btn-danger">
+            <i class="fa-solid fa-trash"></i> نعم، احذف
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block inventory_js %}
+<script>
+  // ===== Delete Modal =====
+  const deleteModal = document.getElementById('deleteProductModal');
+  deleteModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    document.getElementById('deleteProductName').textContent = button.dataset.productName;
+    document.getElementById('deleteProductSku').textContent = button.dataset.productSku;
+    document.getElementById('deleteProductForm').action = button.dataset.deleteUrl;
+  });
+</script>
+{% endblock %}

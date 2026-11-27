@@ -1,0 +1,105 @@
+.sidebar {
+  width: var(--sidebar-width);
+  background: var(--bg-sidebar);
+  color: var(--text-light);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: var(--transition);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.15);
+  border-radius: 3px;
+}
+
+/* Brand */
+.sidebar .brand {
+  padding: 20px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar .brand i {
+  color: var(--accent);
+  font-size: 1.4rem;
+}
+
+/* Section Label */
+.sidebar .section-label {
+  padding: 16px 20px 8px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(255,255,255,0.4);
+  font-weight: 700;
+}
+
+/* Links */
+.sidebar a {
+  color: rgba(255,255,255,0.75);
+  text-decoration: none;
+  padding: 11px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.94rem;
+  border-right: 3px solid transparent;
+  transition: var(--transition);
+}
+
+.sidebar a i {
+  width: 20px;
+  text-align: center;
+  font-size: 1rem;
+}
+
+.sidebar a:hover {
+  background: var(--bg-sidebar-hover);
+  color: #fff;
+  border-right-color: var(--accent);
+}
+
+.sidebar a.active {
+  background: var(--bg-sidebar-hover);
+  color: #fff;
+  border-right-color: var(--accent);
+  font-weight: 600;
+}
+
+/* ===== Mobile: Off-canvas Sidebar ===== */
+@media (max-width: 991.98px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    right: -100%;
+    height: 100vh;
+    z-index: 1050;
+    box-shadow: var(--shadow-lg);
+  }
+  .sidebar.show {
+    right: 0;
+  }
+  /* Overlay */
+  .sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1040;
+    display: none;
+  }
+  .sidebar-overlay.show {
+    display: block;
+  }
+}

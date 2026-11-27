@@ -1,0 +1,122 @@
+{% extends "inventory/base_inventory.html" %}
+{% load static %}
+
+{% block inventory_css %}
+<link rel="stylesheet" href="{% static 'css/product_form.css' %}">
+{% endblock %}
+
+{% block inventory_content %}
+
+<!-- ===== Breadcrumb ===== -->
+<nav class="product-breadcrumb">
+  <a href="{% url 'inventory:unit_list' %}">
+    <i class="fa-solid fa-scale-balanced"></i> الوحدات
+  </a>
+  <i class="fa-solid fa-chevron-left"></i>
+  <span>{% if form.instance.pk %}تعديل{% else %}إضافة جديد{% endif %}</span>
+</nav>
+
+<!-- ===== Page Header ===== -->
+<div class="product-form-header">
+  <div class="pf-icon {% if form.instance.pk %}icon-edit{% else %}icon-create{% endif %}">
+    <i class="fa-solid {% if form.instance.pk %}fa-pen-to-square{% else %}fa-scale-balanced{% endif %}"></i>
+  </div>
+  <div>
+    <h2>{% if form.instance.pk %}تعديل وحدة{% else %}إضافة وحدة جديدة{% endif %}</h2>
+    <p class="pf-subtitle">
+      {% if form.instance.pk %}
+        قم بتعديل بيانات الوحدة ثم اضغط حفظ
+      {% else %}
+        أدخل بيانات الوحدة (مثل: قطعة، كرتونة، لتر...)
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- ===== Form ===== -->
+<form method="post" class="product-form-container">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="form-section">
+    <div class="alert alert-danger small">
+      {{ form.non_field_errors.0 }}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ===== Section 1: بيانات الوحدة ===== -->
+  <div class="form-section">
+    <div class="form-section-title">
+      <i class="fa-solid fa-ruler-combined"></i>
+      بيانات الوحدة
+    </div>
+    <div class="form-grid">
+      {% for field in form %}
+        {% if field.name in "name,symbol" %}
+        <div>
+          <label class="form-label" for="{{ field.id_for_label }}">
+            {{ field.label }}
+            {% if field.field.required %}<span class="required">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% if field.errors %}
+          <div class="error-text"><i class="fa-solid fa-circle-exclamation"></i> {{ field.errors.0 }}</div>
+          {% endif %}
+          {% if field.help_text %}
+          <div class="form-help"><i class="fa-solid fa-circle-info"></i> {{ field.help_text }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ===== Section 2: إعدادات إضافية ===== -->
+  {% with extra_fields="is_active,notes" %}
+  <div class="form-section">
+    <div class="form-section-title">
+      <i class="fa-solid fa-sliders"></i>
+      إعدادات إضافية
+    </div>
+    <div class="form-grid">
+      {% for field in form %}
+        {% if field.name not in "name,symbol" %}
+        <div class="{% if field.field.widget.input_type == 'textarea' %}form-full{% endif %}">
+          {% if field.field.widget.input_type == 'checkbox' %}
+            <label class="form-check-custom" for="{{ field.id_for_label }}">
+              {{ field }}
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            </label>
+          {% else %}
+            <label class="form-label" for="{{ field.id_for_label }}">
+              {{ field.label }}
+              {% if field.field.required %}<span class="required">*</span>{% endif %}
+            </label>
+            {{ field }}
+          {% endif %}
+          {% if field.errors %}
+          <div class="error-text"><i class="fa-solid fa-circle-exclamation"></i> {{ field.errors.0 }}</div>
+          {% endif %}
+          {% if field.help_text %}
+          <div class="form-help"><i class="fa-solid fa-circle-info"></i> {{ field.help_text }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endwith %}
+
+  <!-- ===== Actions ===== -->
+  <div class="product-form-actions">
+    <button type="submit" class="btn btn-save-product">
+      <i class="fa-solid fa-check"></i> حفظ الوحدة
+    </button>
+    <a href="{% url 'inventory:unit_list' %}" class="btn btn-outline-secondary">
+      <i class="fa-solid fa-xmark"></i> إلغاء
+    </a>
+  </div>
+</form>
+
+{% endblock %}

@@ -1,0 +1,40 @@
+/* تعديلات إضافية للوضع الليلي */
+[data-theme="dark"] .table thead th {
+  background: #0f172a !important;
+}
+
+[data-theme="dark"] .dropdown-menu {
+  background: var(--bg-card);
+  border-color: var(--border);
+}
+[data-theme="dark"] .dropdown-item {
+  color: var(--text-dark);
+}
+[data-theme="dark"] .dropdown-item:hover {
+  background: var(--bg-main);
+  color: var(--primary);
+}
+
+[data-theme="dark"] .alert {
+  color: var(--text-dark);
+}
+
+/* زر تبديل الوضع */
+.theme-toggle {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dark);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.theme-toggle:hover {
+  background: var(--bg-main);
+  color: var(--primary);
+  transform: rotate(15deg);
+}

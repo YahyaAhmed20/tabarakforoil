@@ -1,0 +1,80 @@
+{% extends "inventory/base_inventory.html" %}
+{% load static %}
+
+{% block inventory_css %}
+<link rel="stylesheet" href="{% static 'css/forms.css' %}">
+{% endblock %}
+
+{% block inventory_content %}
+
+<!-- ===== Breadcrumb ===== -->
+<nav class="breadcrumb-custom">
+  <a href="{% url 'inventory:category_list' %}">
+    <i class="fa-solid fa-tags"></i> التصنيفات
+  </a>
+  <i class="fa-solid fa-chevron-left"></i>
+  <span>{% if form.instance.pk %}تعديل{% else %}إضافة جديد{% endif %}</span>
+</nav>
+
+<!-- ===== Page Header ===== -->
+<div class="form-page-header">
+  <div class="form-icon {% if form.instance.pk %}icon-edit{% else %}icon-create{% endif %}">
+    <i class="fa-solid {% if form.instance.pk %}fa-pen-to-square{% else %}fa-plus{% endif %}"></i>
+  </div>
+  <div>
+    <h2>{% if form.instance.pk %}تعديل تصنيف{% else %}إضافة تصنيف جديد{% endif %}</h2>
+    <p class="form-subtitle">
+      {% if form.instance.pk %}
+        قم بتعديل بيانات التصنيف ثم اضغط حفظ
+      {% else %}
+        أدخل بيانات التصنيف الجديد لإضافته إلى النظام
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- ===== Form Card ===== -->
+<form method="post" class="form-card">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="alert alert-danger small">
+    {{ form.non_field_errors.0 }}
+  </div>
+  {% endif %}
+
+  {% for field in form %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ field.id_for_label }}">
+      {{ field.label }}
+      {% if field.field.required %}<span class="required">*</span>{% endif %}
+    </label>
+
+    {{ field }}
+
+    {% if field.errors %}
+    <div class="error-text">
+      <i class="fa-solid fa-circle-exclamation"></i>
+      {{ field.errors.0 }}
+    </div>
+    {% endif %}
+
+    {% if field.help_text %}
+    <div class="form-help">
+      <i class="fa-solid fa-circle-info"></i> {{ field.help_text }}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">
+      <i class="fa-solid fa-check"></i> حفظ
+    </button>
+    <a href="{% url 'inventory:category_list' %}" class="btn btn-outline-secondary">
+      <i class="fa-solid fa-xmark"></i> إلغاء
+    </a>
+  </div>
+</form>
+
+{% endblock %}

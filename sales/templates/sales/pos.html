@@ -1,0 +1,506 @@
+{% extends "sales/base_sales.html" %}
+{% load static %}
+
+{% block sales_css %}
+<link rel="stylesheet" href="{% static 'css/pos.css' %}">
+{% endblock %}
+
+{% block sales_content %}
+
+<div class="pos-wrapper">
+
+  <!-- ===== Products Panel ===== -->
+  <div class="pos-products-panel">
+
+    <!-- Header -->
+    <div class="pos-products-header">
+      <h5><i class="fa-solid fa-boxes-stacked"></i> المنتجات المتاحة</h5>
+      <div class="pos-search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="product-search" placeholder="بحث بالاسم أو الكود...">
+      </div>
+    </div>
+
+    <!-- Categories -->
+    <div class="pos-categories">
+      <div class="pos-categories-inner">
+        <a href="{% url 'sales:pos' %}" class="cat-pill {% if not selected_category_id %}active{% endif %}">
+          <i class="fa-solid fa-border-all"></i> الكل
+        </a>
+        {% for cat in categories %}
+        <a href="?category={{ cat.id }}" class="cat-pill {% if selected_category_id == cat.id %}active{% endif %}">
+          {{ cat.name }}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if selected_category %}
+    <div class="pos-cat-hint">
+      <i class="fa-solid fa-filter"></i>
+      يتم عرض منتجات: <strong>{{ selected_category.name }}</strong> (وكل التصنيفات الفرعية)
+    </div>
+    {% endif %}
+
+    <!-- Products Grid -->
+    <div class="pos-products-grid" id="products-grid">
+      {% for p in products %}
+      <div class="pos-product-card product-card"
+           data-name="{{ p.name }}"
+           data-sku="{{ p.sku }}">
+
+        {% if p.current_stock <= p.alert_threshold %}
+        <div class="pos-low-stock">
+          <i class="fa-solid fa-triangle-exclamation"></i> منخفض
+        </div>
+        {% endif %}
+
+        <img src="{{ p.display_image }}"
+             class="pos-product-img"
+             alt="{{ p.name }}"
+             loading="lazy"
+             onerror="this.onerror=null;this.src='https://placehold.co/300x200/e9ecef/6c757d?text=No+Image';">
+
+        <h6 class="pos-product-name">{{ p.name }}</h6>
+
+        <small class="pos-product-stock {% if p.current_stock <= p.alert_threshold %}low{% endif %}">
+          <i class="fa-solid fa-cubes"></i>
+          المتاح: {{ p.current_stock|floatformat:0 }} {{ p.units.0.symbol }}
+        </small>
+
+        {% for u in p.units %}
+        <button class="pos-unit-btn {% if forloop.first %}primary{% endif %}"
+                onclick="addToCart({{ p.id }}, '{{ p.name|escapejs }} ({{ u.symbol }})', {{ u.price }}, {{ u.qty }})">
+          <span>{{ u.symbol }}</span>
+          <span>{{ u.price }} ج.م</span>
+        </button>
+        {% endfor %}
+
+        <div class="pos-product-sku">{{ p.sku }}</div>
+      </div>
+      {% empty %}
+      <div class="pos-empty">
+        <i class="fa-solid fa-box-open"></i>
+        <p>
+          {% if selected_category %}
+            لا توجد منتجات في تصنيف "{{ selected_category.name }}"
+          {% else %}
+            لا توجد منتجات متاحة حالياً
+          {% endif %}
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+
+  </div>
+
+  <!-- ===== Cart Panel ===== -->
+  <div class="pos-cart-panel">
+
+    <!-- Cart Header -->
+    <div class="pos-cart-header">
+      <h5>
+        <i class="fa-solid fa-cart-shopping"></i>
+        الفاتورة الحالية
+      </h5>
+      <span class="cart-count" id="cart-count">0</span>
+    </div>
+
+    <!-- Cart Body -->
+    <div class="pos-cart-body">
+      <table class="pos-cart-list">
+        <thead>
+          <tr>
+            <th>الصنف</th>
+            <th width="60">الكمية</th>
+            <th width="80">الإجمالي</th>
+            <th width="30"></th>
+          </tr>
+        </thead>
+        <tbody id="cart-body"></tbody>
+      </table>
+      <div id="empty-cart" class="pos-empty-cart">
+        <i class="fa-solid fa-basket-shopping"></i>
+        <p>السلة فارغة.. اضغط على المنتجات للإضافة</p>
+      </div>
+    </div>
+
+    <!-- Cart Footer -->
+    <div class="pos-cart-footer">
+      <div class="pos-total-row">
+        <span class="label">الإجمالي</span>
+        <span class="amount" id="total-amount">0.00 ج.م</span>
+      </div>
+
+      <form method="post" action="{% url 'sales:sale_add' %}" id="checkout-form">
+        {% csrf_token %}
+        <input type="hidden" name="items_json" id="items-json-input">
+
+        <div class="pos-form-group">
+          <label class="pos-form-label">
+            <span>بيانات العميل</span>
+            <a href="{% url 'sales:customer_add' %}" target="_blank">
+              <i class="fa-solid fa-plus-circle"></i> إضافة عميل
+            </a>
+          </label>
+          <select name="customer_id" id="customer-select" class="pos-form-control">
+            <option value="">عميل نقدي (عام)</option>
+            {% for c in customers %}
+            <option value="{{ c.id }}">{{ c.name }} (رصيد: {{ c.current_balance }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="pos-form-group">
+          <label class="pos-form-label">اسم المشتري (اختياري)</label>
+          <input type="text" name="buyer_name" id="buyer-name"
+                 class="pos-form-control" maxlength="200"
+                 placeholder="للتوثيق فقط...">
+        </div>
+
+        <div class="pos-form-group">
+          <label class="pos-form-label">طريقة الدفع</label>
+          <div class="payment-method-toggle">
+            <input type="radio" name="payment_method" id="pay-cash" value="CASH" checked>
+            <label for="pay-cash"><i class="fa-solid fa-money-bill"></i> نقدي</label>
+
+            <input type="radio" name="payment_method" id="pay-credit" value="CREDIT">
+            <label for="pay-credit"><i class="fa-solid fa-hand-holding-dollar"></i> آجل</label>
+          </div>
+        </div>
+
+        <button type="submit" class="pos-checkout-btn" id="checkout-btn" disabled>
+          <i class="fa-solid fa-check"></i> إتمام البيع
+        </button>
+
+        <button type="button" class="pos-secondary-btn" data-bs-toggle="modal" data-bs-target="#ordersModal">
+          <i class="fa-solid fa-list-check"></i> عرض أوردرات اليوم
+        </button>
+      </form>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ===== Modal: New Customer ===== -->
+<div class="modal fade" id="newCustomerModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background:#f59e0b;color:#fff;">
+        <h5 class="modal-title"><i class="fa-solid fa-user-plus"></i> تسجيل عميل جديد (شكك)</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="quick-customer-form">
+          <div class="mb-3">
+            <label class="form-label fw-bold">اسم العميل</label>
+            <input type="text" name="name" id="new-customer-name" class="form-control" required placeholder="مثال: يحيى أحمد" autofocus>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">رقم الهاتف (اختياري)</label>
+            <input type="text" name="phone" class="form-control" placeholder="01xxxxxxxxx">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+        <button type="button" class="btn btn-warning" onclick="submitNewCustomer()">حفظ واختيار</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Shift Orders ===== -->
+<div class="modal fade" id="ordersModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--primary);color:#fff;">
+        <h5 class="modal-title"><i class="fa-solid fa-clock-rotate-left"></i> أوردرات الوردية الحالية</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="order-filter" class="mb-3" placeholder="بحث برقم الفاتورة أو اسم المشتري...">
+        <div style="max-height: 50vh; overflow-y: auto;">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light sticky-top">
+              <tr>
+                <th>رقم الفاتورة</th>
+                <th>المشتري</th>
+                <th>الإجمالي</th>
+                <th>الدفع</th>
+                <th>الوقت</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody">
+              {% for inv in shift_invoices %}
+              <tr class="order-row">
+                <td class="fw-bold"><code>{{ inv.invoice_number }}</code></td>
+                <td>
+                  {% if inv.customer %}{{ inv.customer.name }}
+                  {% elif inv.buyer_name %}<span class="badge bg-info text-dark">{{ inv.buyer_name }}</span>
+                  {% else %}<span class="text-muted">عميل نقدي</span>{% endif %}
+                </td>
+                <td class="fw-bold">{{ inv.total_amount|floatformat:2 }} ج.م</td>
+                <td>
+                  {% if inv.payment_method == 'CASH' %}
+                    <i class="fa-solid fa-money-bill text-success"></i> <small>نقدي</small>
+                  {% elif inv.payment_method == 'CARD' %}
+                    <i class="fa-solid fa-credit-card text-primary"></i> <small>بطاقة</small>
+                  {% else %}
+                    <i class="fa-solid fa-hand-holding-dollar text-warning"></i> <small>آجل</small>
+                  {% endif %}
+                </td>
+                <td class="small text-muted">{{ inv.created_at|time:"H:i" }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">
+                <i class="fa-solid fa-receipt fa-2x mb-2 opacity-50 d-block"></i>
+                لا توجد أوردرات في هذه الوردية بعد
+              </td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <span class="small text-muted">إجمالي الفواتير: <strong>{{ shift_invoices|length }}</strong></span>
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block sales_js %}
+<script>
+/* ===== POS JavaScript (نفس المنطق الأصلي + تحسينات بسيطة) ===== */
+
+let cart = [];
+
+// ===== Product Search =====
+(function initProductSearch() {
+  function bind() {
+    const input = document.getElementById('product-search');
+    if (!input) return;
+    input.addEventListener('input', function (e) {
+      const term = e.target.value.toLowerCase().trim();
+      document.querySelectorAll('.product-card').forEach(card => {
+        const name = (card.dataset.name || '').toLowerCase();
+        const sku = (card.dataset.sku || '').toLowerCase();
+        const match = !term || name.includes(term) || sku.includes(term);
+        card.classList.toggle('d-none', !match);
+      });
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bind);
+  } else {
+    bind();
+  }
+})();
+
+// ===== Order Filter =====
+(function initOrderFilter() {
+  function bind() {
+    const filterInput = document.getElementById('order-filter');
+    if (!filterInput) return;
+    filterInput.addEventListener('input', e => {
+      const term = e.target.value.toLowerCase().trim();
+      document.querySelectorAll('.order-row').forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = (!term || text.includes(term)) ? '' : 'none';
+      });
+    });
+    const ordersModal = document.getElementById('ordersModal');
+    if (ordersModal) {
+      ordersModal.addEventListener('hidden.bs.modal', () => {
+        filterInput.value = '';
+        document.querySelectorAll('.order-row').forEach(r => r.style.display = '');
+      });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bind);
+  } else {
+    bind();
+  }
+})();
+
+// ===== Main POS Logic =====
+document.addEventListener('DOMContentLoaded', function () {
+
+  let customerModal = null;
+  const modalEl = document.getElementById('newCustomerModal');
+  if (modalEl && typeof bootstrap !== 'undefined') {
+    customerModal = new bootstrap.Modal(modalEl);
+  }
+
+  // Add to cart
+  window.addToCart = function (id, name, price, baseQty) {
+    baseQty = baseQty || 1;
+    const existing = cart.find(item =>
+      item.id === id &&
+      item.price === parseFloat(price) &&
+      item.baseQty === parseFloat(baseQty)
+    );
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      cart.push({
+        id: parseInt(id),
+        name: name,
+        price: parseFloat(price),
+        baseQty: parseFloat(baseQty),
+        qty: 1
+      });
+    }
+    window.renderCart();
+  };
+
+  // Render cart
+  window.renderCart = function () {
+    const tbody = document.getElementById('cart-body');
+    const emptyMsg = document.getElementById('empty-cart');
+    const checkoutBtn = document.getElementById('checkout-btn');
+    const cartCount = document.getElementById('cart-count');
+    if (!tbody) return;
+
+    tbody.innerHTML = '';
+    let total = 0;
+    let totalItems = 0;
+
+    if (cart.length === 0) {
+      if (emptyMsg) emptyMsg.style.display = 'block';
+      if (checkoutBtn) checkoutBtn.disabled = true;
+    } else {
+      if (emptyMsg) emptyMsg.style.display = 'none';
+      if (checkoutBtn) checkoutBtn.disabled = false;
+    }
+
+    cart.forEach((item, index) => {
+      const lineTotal = item.price * item.qty;
+      total += lineTotal;
+      totalItems += item.qty;
+
+      tbody.innerHTML += `
+        <tr>
+          <td><div class="cart-item-name">${item.name}</div></td>
+          <td><input type="number" value="${item.qty}" min="1" class="cart-qty-input" onchange="updateQty(${index}, this.value)"></td>
+          <td><span class="cart-line-total">${lineTotal.toFixed(2)}</span></td>
+          <td><button type="button" class="cart-remove-btn" onclick="removeItem(${index})"><i class="fa-solid fa-trash"></i></button></td>
+        </tr>
+      `;
+    });
+
+    const totalEl = document.getElementById('total-amount');
+    if (totalEl) totalEl.innerText = total.toFixed(2) + ' ج.م';
+
+    if (cartCount) cartCount.innerText = totalItems;
+
+    const itemsInput = document.getElementById('items-json-input');
+    if (itemsInput) {
+      itemsInput.value = JSON.stringify(cart.map(item => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        baseQty: item.baseQty,
+        qty: item.qty
+      })));
+    }
+  };
+
+  window.updateQty = function (index, val) {
+    const qty = parseInt(val);
+    cart[index].qty = (isNaN(qty) || qty < 1) ? 1 : qty;
+    window.renderCart();
+  };
+
+  window.removeItem = function (index) {
+    cart.splice(index, 1);
+    window.renderCart();
+  };
+
+  // Buyer name toggle
+  const buyerNameWrapper = document.getElementById('buyer-name');
+  function syncBuyerName() {
+    if (!buyerNameWrapper) return;
+    const isCredit = document.getElementById('pay-credit').checked;
+    buyerNameWrapper.disabled = isCredit;
+    buyerNameWrapper.placeholder = isCredit
+      ? 'البيع الآجل يتطلب عميلاً مسجلاً'
+      : 'للتوثيق فقط...';
+    if (isCredit) buyerNameWrapper.value = '';
+  }
+
+  document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+    radio.addEventListener('change', function () {
+      syncBuyerName();
+      if (this.value === 'CREDIT') {
+        const currentVal = document.getElementById('customer-select').value;
+        if (!currentVal && customerModal) {
+          customerModal.show();
+          setTimeout(() => {
+            const nameInput = document.getElementById('new-customer-name');
+            if (nameInput) nameInput.focus();
+          }, 500);
+        }
+      }
+    });
+  });
+
+  syncBuyerName();
+
+  // Quick customer add
+  window.submitNewCustomer = async function () {
+    const form = document.getElementById('quick-customer-form');
+    const nameInput = document.getElementById('new-customer-name');
+    if (!nameInput || !nameInput.value.trim()) {
+      alert('يرجى كتابة اسم العميل');
+      return;
+    }
+    const formData = new FormData(form);
+    try {
+      const response = await fetch("{% url 'sales:customer_quick_add' %}", {
+        method: 'POST',
+        headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+        body: formData
+      });
+      const data = await response.json();
+      if (data.success) {
+        const select = document.getElementById('customer-select');
+        const option = new Option(data.name + ` (رصيد: ${data.balance})`, data.id, true, true);
+        select.add(option);
+        if (customerModal) customerModal.hide();
+        form.reset();
+      } else {
+        alert('حدث خطأ أثناء حفظ العميل');
+      }
+    } catch (error) {
+      console.error(error);
+      alert('خطأ في الاتصال بالنظام');
+    }
+  };
+
+  // Checkout validation
+  document.getElementById('checkout-form').addEventListener('submit', function (e) {
+    const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+    const customerId = document.getElementById('customer-select').value;
+    if (cart.length === 0) {
+      e.preventDefault();
+      alert('السلة فارغة!');
+      return;
+    }
+    if (paymentMethod === 'CREDIT' && !customerId) {
+      e.preventDefault();
+      if (customerModal) customerModal.show();
+      return;
+    }
+  });
+
+  // Initial render
+  window.renderCart();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "purchases/base_purchases.html" %}
+{% load static %}
+
+{% block purchases_css %}
+<link rel="stylesheet" href="{% static 'css/payment_form.css' %}">
+{% endblock %}
+
+{% block purchases_content %}
+
+<!-- ===== Breadcrumb ===== -->
+<nav class="pay-breadcrumb">
+  <a href="{% url 'purchases:payment_list' %}">
+    <i class="fa-solid fa-money-bill-transfer"></i> دفعات الموردين
+  </a>
+  <i class="fa-solid fa-chevron-left"></i>
+  <span>تسجيل دفعة جديدة</span>
+</nav>
+
+<!-- ===== Page Header ===== -->
+<div class="pay-form-header">
+  <div class="pf-icon">
+    <i class="fa-solid fa-hand-holding-dollar"></i>
+  </div>
+  <div>
+    <h2>تسجيل دفعة لمورد</h2>
+    <p class="pf-subtitle">اختر المورد والفاتورة (اختياري) ثم أدخل المبلغ</p>
+  </div>
+</div>
+
+<!-- ===== Form ===== -->
+<form method="post" class="pay-form-card" id="paymentForm">
+  {% csrf_token %}
+
+  <div class="pay-form-body">
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger small mb-3">{{ form.non_field_errors.0 }}</div>
+    {% endif %}
+
+    {% for field in form %}
+    <div class="mb-3">
+      <label class="form-label" for="{{ field.id_for_label }}">
+        {{ field.label }}
+        {% if field.field.required %}<span class="required">*</span>{% endif %}
+      </label>
+
+      {{ field }}
+
+      {# Hint خاص بكل حقل #}
+      {% if field.name == 'supplier' %}
+        <div class="form-help">
+          <i class="fa-solid fa-circle-info"></i>
+          اختر المورد لتحديث قائمة الفواتير المتاحة للسداد تلقائياً.
+        </div>
+      {% elif field.name == 'invoice' %}
+        <div class="form-help">
+          <i class="fa-solid fa-circle-info"></i>
+          الفواتير التي عليها متبقيات فقط هي التي ستظهر هنا.
+        </div>
+      {% elif field.help_text %}
+        <div class="form-help">
+          <i class="fa-solid fa-circle-info"></i> {{ field.help_text }}
+        </div>
+      {% endif %}
+
+      {% if field.errors %}
+      <div class="errorlist">{{ field.errors.0 }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+    <!-- Live Amount Preview -->
+    <div class="amount-preview" id="amountPreview">
+      <span class="label">
+        <i class="fa-solid fa-hand-holding-dollar"></i> مبلغ الدفعة
+      </span>
+      <span class="value" id="amountValue">0.00 ج.م</span>
+    </div>
+
+  </div>
+
+  <!-- Actions -->
+  <div class="pay-form-actions">
+    <a href="{% url 'purchases:payment_list' %}" class="btn btn-outline-secondary">
+      <i class="fa-solid fa-xmark"></i> إلغاء
+    </a>
+    <button type="submit" class="btn btn-save-payment">
+      <i class="fa-solid fa-check"></i> حفظ الدفعة
+    </button>
+  </div>
+</form>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner">
+    <div class="spinner"></div>
+    <span>جارٍ تحميل الفواتير...</span>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block purchases_js %}
+<script>
+(function () {
+  // ===== Live amount preview =====
+  const amountInput = document.querySelector('#id_amount') ||
+                      document.querySelector('input[name="amount"]');
+  const amountValue = document.getElementById('amountValue');
+  const preview = document.getElementById('amountPreview');
+
+  if (amountInput && amountValue) {
+    function updateAmount() {
+      const v = parseFloat(amountInput.value) || 0;
+      amountValue.textContent = v.toFixed(2) + ' ج.م';
+      preview.style.display = v > 0 ? 'flex' : 'none';
+    }
+    amountInput.addEventListener('input', updateAmount);
+    updateAmount();
+  }
+
+  // ===== Supplier change → reload with spinner =====
+  const supplierSelect = document.getElementById('payment-supplier') ||
+                         document.querySelector('select[name="supplier"]');
+  const overlay = document.getElementById('loadingOverlay');
+
+  if (supplierSelect) {
+    supplierSelect.addEventListener('change', function () {
+      const supplierId = this.value;
+      if (overlay) overlay.classList.add('show');
+
+      const baseUrl = "{% url 'purchases:payment_add' %}";
+      window.location.href = supplierId
+        ? baseUrl + '?supplier=' + supplierId
+        : baseUrl;
+    });
+  }
+})();
+</script>
+{% endblock %}

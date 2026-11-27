@@ -1,0 +1,67 @@
+/* ===== Base Inventory Page ===== */
+.inventory-page {
+  animation: fadeInUp 0.35s ease;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== Shared Page Title (لكل صفحات المخزون) ===== */
+.inventory-page .page-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.inventory-page .page-title i {
+  color: var(--accent);
+  font-size: 1.4rem;
+}
+
+.inventory-page .page-hint {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  margin-bottom: 24px;
+}
+
+/* ===== Shared Empty State ===== */
+.inventory-page .empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+
+.inventory-page .empty-state i {
+  font-size: 3rem;
+  color: var(--border);
+  margin-bottom: 16px;
+  display: block;
+}
+
+/* ===== Shared Toolbar ===== */
+.inventory-page .inventory-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .inventory-page .page-title {
+    font-size: 1.3rem;
+  }
+}

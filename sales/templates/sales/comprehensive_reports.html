@@ -1,0 +1,492 @@
+{% extends "sales/base_sales.html" %}
+{% load static %}
+
+{% block sales_css %}
+<link rel="stylesheet" href="{% static 'css/comprehensive_reports.css' %}">
+{% endblock %}
+
+{% block sales_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="cr-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <h2><i class="fa-solid fa-chart-pie"></i> لوحة التحكم الشاملة</h2>
+
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+
+    <!-- قائمة اختيار الفترات -->
+    <select class="form-select form-select-sm"
+            style="min-width: 220px;"
+            onchange="if(this.value){window.location.href='?period=' + this.value;} else {window.location.href='{% url 'sales:comprehensive_reports' %}';}">
+      <option value="">الفترة الحالية (النشطة)</option>
+      {% for p in all_periods %}
+        <option value="{{ p.id }}"
+          {% if current_period and current_period.id == p.id %}selected{% endif %}>
+          {{ p.name }} ({{ p.start_date|date:"Y-m-d" }})
+          {% if not p.end_date %} — نشطة{% endif %}
+        </option>
+      {% endfor %}
+    </select>
+
+    <!-- زر بدء فترة جديدة (استمرارية — ترحيل الرصيد) -->
+    <form method="post" class="m-0">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="start_new_period">
+      <button type="submit"
+              class="btn btn-warning btn-sm shadow-sm"
+              onclick="return confirm('هل أنت متأكد من إنهاء الفترة الحالية وبدء فترة جديدة؟\n\nسيتم ترحيل رصيد الخزنة الحالي إلى الفترة الجديدة (استمرارية محاسبية).');">
+        <i class="fa-solid fa-calendar-plus"></i> بدء فترة جديدة
+      </button>
+    </form>
+
+    <!-- زر تصفير الخزنة (بداية نظيفة — رصيد 0) -->
+    <button type="button" class="btn-reset-safe"
+            data-bs-toggle="modal" data-bs-target="#resetSafeModal">
+      <i class="fa-solid fa-rotate-left"></i> تصفير الخزنة أسبوعياً
+    </button>
+  </div>
+</div>
+
+<!-- ===== Period Info Banner ===== -->
+<div class="alert alert-info d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <i class="fa-solid fa-calendar-check me-2"></i>
+    <strong>الفترة المعروضة:</strong>
+
+    {% if current_period %}
+      {{ current_period.name }}
+      {% if not current_period.end_date %}
+        <span class="badge bg-success ms-1">نشطة</span>
+      {% endif %}
+      <small class="text-muted ms-2">
+        (من {{ current_period.start_date|date:"Y-m-d" }}
+        {% if current_period.end_date %}
+          إلى {{ current_period.end_date|date:"Y-m-d" }}
+        {% else %}
+          حتى اليوم
+        {% endif %})
+      </small>
+    {% elif filters.show_all %}
+      كل الفترات
+      <span class="badge bg-secondary ms-1">بدون فلترة</span>
+    {% elif filters.is_default_period %}
+      الأسبوع الحالي
+      <span class="badge bg-primary ms-1">افتراضي</span>
+      <small class="text-muted ms-2">
+        (من {{ filters.date_from }} إلى {{ filters.date_to }})
+      </small>
+    {% elif not filters.date_from and not filters.date_to %}
+      كل الفترات
+      <span class="badge bg-secondary ms-1">بدون فلترة</span>
+    {% else %}
+      مخصصة
+      <small class="text-muted ms-2">
+        (من {{ filters.date_from }} إلى {{ filters.date_to }})
+      </small>
+    {% endif %}
+  </div>
+
+  <div class="d-flex gap-2 flex-wrap">
+    {% if current_period %}
+      <small class="text-muted">
+        <strong>رصيد الافتتاح:</strong>
+        {{ current_period.opening_safe_balance|floatformat:2 }} ج.م
+      </small>
+    {% endif %}
+
+    {% if filters.show_all or not current_period %}
+      <a href="{% url 'sales:comprehensive_reports' %}"
+         class="btn btn-sm btn-outline-primary">
+        <i class="fa-solid fa-rotate-right"></i> العودة للفترة النشطة
+      </a>
+    {% elif filters.is_default_period %}
+      <a href="{% url 'sales:comprehensive_reports' %}?show_all=1"
+         class="btn btn-sm btn-outline-primary">
+        <i class="fa-solid fa-eye"></i> عرض كل الفترات
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ===== Filters ===== -->
+<div class="cr-filters">
+  <form method="get" class="cr-filter-form">
+    {% if filters.period %}
+      <input type="hidden" name="period" value="{{ filters.period }}">
+    {% endif %}
+    {% if filters.show_all %}
+      <input type="hidden" name="show_all" value="1">
+    {% endif %}
+    <div>
+      <label class="field-label">من تاريخ</label>
+      <input type="date" name="date_from" value="{{ filters.date_from|default:'' }}">
+    </div>
+    <div>
+      <label class="field-label">إلى تاريخ</label>
+      <input type="date" name="date_to" value="{{ filters.date_to|default:'' }}">
+    </div>
+    <button type="submit" class="btn-apply-filter">
+      <i class="fa-solid fa-filter"></i> تطبيق
+    </button>
+
+    <!-- زر مسح: يعرض كل الفترات بدون فلترة -->
+    {% if not filters.show_all %}
+    <a href="{% url 'sales:comprehensive_reports' %}?show_all=1" class="btn-reset-filter">
+      <i class="fa-solid fa-xmark"></i> مسح
+    </a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- ===== Primary KPI Cards ===== -->
+<div class="cr-kpi-grid">
+  <!-- Safe Balance -->
+  <div class="cr-kpi kpi-safe" data-bs-toggle="collapse" data-bs-target="#safe-details">
+    <div class="kpi-top">
+      <div>
+        <div class="kpi-label">رصيد الخزنة الحالي</div>
+      </div>
+      <div class="kpi-icon-circle"><i class="fa-solid fa-vault"></i></div>
+    </div>
+    <div class="kpi-value">{{ current_safe_balance|floatformat:2 }} <small style="font-size:0.6em;opacity:0.8">ج.م</small></div>
+    <div class="kpi-footer">
+      {% if active_shift %}
+        <i class="fa-solid fa-circle" style="color:#10b981;font-size:0.5rem"></i>
+        من الوردية النشطة ({{ active_shift.start_time|date:"H:i" }})
+      {% elif last_closed_shift %}
+        <i class="fa-solid fa-clock"></i>
+        آخر إغلاق ({{ last_closed_shift.end_time|date:"Y-m-d" }})
+      {% else %}
+        <i class="fa-solid fa-circle-info"></i> لا توجد ورديات بعد
+      {% endif %}
+      <i class="fa-solid fa-eye" style="margin-right:auto"></i>
+    </div>
+  </div>
+
+  <!-- Total Sales -->
+  <div class="cr-kpi kpi-sales" data-bs-toggle="collapse" data-bs-target="#sales-details">
+    <div class="kpi-top">
+      <div>
+        <div class="kpi-label">إجمالي المبيعات</div>
+      </div>
+      <div class="kpi-icon-circle"><i class="fa-solid fa-cash-register"></i></div>
+    </div>
+    <div class="kpi-value">{{ sales_stats.total_sales|floatformat:2 }} <small style="font-size:0.6em;opacity:0.8">ج.م</small></div>
+    <div class="kpi-footer">
+      <i class="fa-solid fa-eye"></i> اضغط لعرض التفاصيل
+    </div>
+  </div>
+
+  <!-- Net Profit -->
+  <div class="cr-kpi kpi-profit {% if net_profit < 0 %}negative{% endif %}" data-bs-toggle="collapse" data-bs-target="#profit-details">
+    <div class="kpi-top">
+      <div>
+        <div class="kpi-label">صافي الربح</div>
+      </div>
+      <div class="kpi-icon-circle"><i class="fa-solid fa-chart-line"></i></div>
+    </div>
+    <div class="kpi-value">{{ net_profit|floatformat:2 }} <small style="font-size:0.6em;opacity:0.8">ج.م</small></div>
+    <div class="kpi-footer">
+      التكلفة: {{ total_cost|floatformat:2 }} ج.م | <i class="fa-solid fa-eye"></i>
+    </div>
+  </div>
+
+  <!-- Supplier Debts -->
+  <div class="cr-kpi kpi-debt" data-bs-toggle="collapse" data-bs-target="#debt-details">
+    <div class="kpi-top">
+      <div>
+        <div class="kpi-label">ديون الموردين</div>
+      </div>
+      <div class="kpi-icon-circle"><i class="fa-solid fa-truck-field"></i></div>
+    </div>
+    <div class="kpi-value">{{ remaining_supplier_debt|floatformat:2 }} <small style="font-size:0.6em;opacity:0.8">ج.م</small></div>
+    <div class="kpi-footer">
+      <i class="fa-solid fa-eye"></i> عرض التفاصيل
+    </div>
+  </div>
+</div>
+
+<!-- ===== Secondary KPI: Variance ===== -->
+<div class="cr-kpi-grid">
+  <div class="cr-kpi kpi-variance {% if variance_stats.total_variance < 0 %}negative{% elif variance_stats.total_variance == 0 %}zero{% endif %}"
+       data-bs-toggle="collapse" data-bs-target="#variance-details">
+    <div class="kpi-top">
+      <div>
+        <div class="kpi-label">عجز/زيادة الورديات</div>
+      </div>
+      <div class="kpi-icon-circle"><i class="fa-solid fa-scale-balanced"></i></div>
+    </div>
+    <div class="kpi-value">{{ variance_stats.total_variance|floatformat:2 }} <small style="font-size:0.6em;opacity:0.8">ج.م</small></div>
+    <div class="kpi-footer">
+      {% if variance_stats.total_variance < 0 %}
+        <i class="fa-solid fa-triangle-exclamation"></i> عجز صافي
+      {% elif variance_stats.total_variance > 0 %}
+        <i class="fa-solid fa-arrow-trend-up"></i> زيادة صافية
+      {% else %}
+        <i class="fa-solid fa-circle-check"></i> لا فروقات
+      {% endif %}
+      | <i class="fa-solid fa-eye"></i> عرض التفاصيل
+    </div>
+  </div>
+</div>
+
+<!-- ===== Details: Sales by Payment ===== -->
+<div class="collapse" id="sales-details">
+  <div class="cr-detail-section">
+    <div class="card-header-custom">
+      <span><i class="fa-solid fa-credit-card"></i> تفاصيل المبيعات حسب طريقة الدفع</span>
+      <button type="button" class="btn-close-section" data-bs-toggle="collapse" data-bs-target="#sales-details">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <table class="cr-table">
+      <tbody>
+        <tr>
+          <td><i class="fa-solid fa-money-bill-wave" style="color:#10b981;margin-left:8px;"></i> مبيعات نقدية</td>
+          <td class="success-value">{{ sales_stats.cash_sales|floatformat:2 }} ج.م</td>
+        </tr>
+        <tr>
+          <td><i class="fa-solid fa-clock" style="color:#f59e0b;margin-left:8px;"></i> مبيعات آجلة (ديون)</td>
+          <td class="warning-value">{{ sales_stats.credit_sales|floatformat:2 }} ج.م</td>
+        </tr>
+        <tr>
+          <td><i class="fa-solid fa-credit-card" style="color:#3b82f6;margin-left:8px;"></i> مبيعات بطاقات</td>
+          <td class="primary-value">{{ sales_stats.card_sales|floatformat:2 }} ج.م</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== Details: Profit & Cost ===== -->
+<div class="collapse" id="profit-details">
+  <div class="cr-detail-section">
+    <div class="card-header-custom">
+      <span><i class="fa-solid fa-magnifying-glass-chart"></i> تحليل التكلفة والأرباح (أعلى 10 أصناف)</span>
+      <button type="button" class="btn-close-section" data-bs-toggle="collapse" data-bs-target="#profit-details">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <table class="cr-table">
+      <thead>
+        <tr>
+          <th>الصنف</th>
+          <th>الكمية</th>
+          <th>سعر البيع</th>
+          <th>سعر التكلفة</th>
+          <th>إجمالي التكلفة</th>
+          <th>الربح/الخسارة</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in top_costly_items %}
+        <tr>
+          <td data-label="الصنف">{{ item.product__name }}</td>
+          <td data-label="الكمية">{{ item.quantity|floatformat:2 }}</td>
+          <td data-label="سعر البيع">{{ item.unit_price|floatformat:2 }}</td>
+          <td data-label="سعر التكلفة">{{ item.cost_price|floatformat:2 }}</td>
+          <td data-label="إجمالي التكلفة" class="danger-value">{{ item.total_line_cost|floatformat:2 }}</td>
+          <td data-label="الربح" class="{% if item.total_line_revenue > item.total_line_cost %}success-value{% else %}danger-value{% endif %}">
+            {{ item.total_line_revenue|floatformat:2 }}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6"><div class="cr-empty"><i class="fa-solid fa-inbox"></i> لا توجد بيانات تكاليف للفترة المحددة</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== Details: Safe ===== -->
+<div class="collapse" id="safe-details">
+  <div class="cr-detail-section">
+    <div class="card-header-custom">
+      <span><i class="fa-solid fa-vault"></i> تفاصيل حركة الخزنة</span>
+      <button type="button" class="btn-close-section" data-bs-toggle="collapse" data-bs-target="#safe-details">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <ul class="safe-info-list">
+      <li>
+        <span class="label"><i class="fa-solid fa-door-open" style="color:#3b82f6;margin-left:8px;"></i> الرصيد الافتتاحي{% if current_period %} (للفترة){% endif %}</span>
+        <span class="value">
+          {% if current_period %}
+            {{ current_period.opening_safe_balance|floatformat:2 }} ج.م
+          {% else %}
+            {{ active_shift.opening_cash|default:0|floatformat:2 }} ج.م
+          {% endif %}
+        </span>
+      </li>
+      <li>
+        <span class="label"><i class="fa-solid fa-money-bill-wave" style="color:#10b981;margin-left:8px;"></i> المبيعات النقدية</span>
+        <span class="value success-value">{{ sales_stats.cash_sales|floatformat:2 }} ج.م</span>
+      </li>
+      <li class="total">
+        <span class="label"><i class="fa-solid fa-calculator" style="margin-left:8px;"></i> الإجمالي المتوقع</span>
+        <span class="value">{{ current_safe_balance|floatformat:2 }} ج.م</span>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ===== Details: Supplier Debts ===== -->
+<div class="collapse" id="debt-details">
+  <div class="cr-detail-section">
+    <div class="card-header-custom">
+      <span><i class="fa-solid fa-clipboard-list"></i> تفصيل ديون الموردين</span>
+      <button type="button" class="btn-close-section" data-bs-toggle="collapse" data-bs-target="#debt-details">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <table class="cr-table">
+      <thead>
+        <tr>
+          <th>المورد</th>
+          <th>إجمالي الفواتير</th>
+          <th>المدفوع</th>
+          <th>المتبقي</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sup in suppliers_details %}
+        <tr>
+          <td data-label="المورد">{{ sup.name }}</td>
+          <td data-label="إجمالي">{{ sup.total|floatformat:2 }}</td>
+          <td data-label="المدفوع" class="success-value">{{ sup.paid|floatformat:2 }}</td>
+          <td data-label="المتبقي" class="danger-value">{{ sup.remaining|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4"><div class="cr-empty"><i class="fa-solid fa-check-circle"></i> لا توجد ديون مستحقة</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== Details: Variance ===== -->
+<div class="collapse" id="variance-details">
+  <div class="cr-detail-section">
+    <div class="card-header-custom">
+      <span><i class="fa-solid fa-clock-rotate-left"></i> سجل الورديات المغلقة حديثاً</span>
+      <button type="button" class="btn-close-section" data-bs-toggle="collapse" data-bs-target="#variance-details">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <table class="cr-table">
+      <thead>
+        <tr>
+          <th>الكاشير</th>
+          <th>تاريخ الإغلاق</th>
+          <th>المتوقع</th>
+          <th>الفعلي</th>
+          <th>الفرق</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for shift in recent_shifts %}
+        <tr>
+          <td data-label="الكاشير">{{ shift.user.username }}</td>
+          <td data-label="تاريخ الإغلاق">{{ shift.end_time|date:"Y-m-d H:i" }}</td>
+          <td data-label="المتوقع">{{ shift.expected_cash|floatformat:2 }}</td>
+          <td data-label="الفعلي">{{ shift.closing_cash|floatformat:2 }}</td>
+          <td data-label="الفرق" class="{% if shift.variance < 0 %}danger-value{% elif shift.variance > 0 %}success-value{% endif %}">
+            {{ shift.variance|floatformat:2 }}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5"><div class="cr-empty"><i class="fa-solid fa-clock"></i> لا توجد ورديات مغلقة</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== Top 10 Products ===== -->
+<div class="cr-section-title">
+  <i class="fa-solid fa-fire"></i> أفضل 10 أصناف مبيعاً
+</div>
+<div class="cr-detail-section">
+  <table class="cr-table">
+    <thead>
+      <tr>
+        <th width="60">#</th>
+        <th>الصنف</th>
+        <th>الكمية المباعة</th>
+        <th>الإيراد</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in top_products %}
+      <tr>
+        <td data-label="#">
+          <span class="rank-badge {% if forloop.counter == 1 %}top-1{% elif forloop.counter == 2 %}top-2{% elif forloop.counter == 3 %}top-3{% endif %}">
+            {{ forloop.counter }}
+          </span>
+        </td>
+        <td data-label="الصنف"><strong>{{ p.product__name }}</strong></td>
+        <td data-label="الكمية">{{ p.qty_sold|floatformat:2 }}</td>
+        <td data-label="الإيراد" class="primary-value">{{ p.revenue|floatformat:2 }} ج.م</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4"><div class="cr-empty"><i class="fa-solid fa-chart-simple"></i> لا توجد بيانات مبيعات للفترة المحددة</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Reset Safe Modal ===== -->
+<div class="modal fade" id="resetSafeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="resetSafeForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reset_safe">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            تصفير الخزنة
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>هل أنت متأكد من تصفير الخزنة؟</p>
+          <div class="alert alert-warning small mb-0">
+            <i class="fa-solid fa-circle-info"></i>
+            <strong>تنبيه:</strong>
+            سيتم إغلاق الفترة الحالية وبدء فترة جديدة <strong>برصيد افتتاحي صفر</strong> (بداية نظيفة).
+            <br>
+            <small class="text-muted d-block mt-2">
+              <i class="fa-solid fa-lightbulb"></i>
+              للبدء بفترة جديدة <strong>مع ترحيل</strong> الرصيد الحالي، استخدم زر «بدء فترة جديدة» بدلًا من هذا.
+            </small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+          <button type="submit" class="btn btn-warning">
+            <i class="fa-solid fa-rotate-left"></i> نعم، صفّر
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block sales_js %}
+<script>
+  // فتح/إغلاق الأقسام عند الضغط على البطاقات
+  document.querySelectorAll('.cr-kpi[data-bs-target]').forEach(card => {
+    card.addEventListener('click', function () {
+      const target = this.dataset.bsTarget;
+      const el = document.querySelector(target);
+      if (el) {
+        const collapse = bootstrap.Collapse.getOrCreateInstance(el, { toggle: false });
+        collapse.toggle();
+        setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+      }
+    });
+  });
+</script>
+{% endblock %}

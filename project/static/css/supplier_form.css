@@ -1,0 +1,13 @@
+/* Supplier Form — يعيد استخدام أنماط product_form */
+@import url('product_form.css');
+
+/* تخصيصات صغيرة خاصة بالمورد */
+.supplier-form-header .pf-icon.icon-create {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+
+.supplier-form-header .pf-icon.icon-edit {
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+}

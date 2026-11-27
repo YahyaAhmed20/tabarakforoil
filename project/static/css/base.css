@@ -1,0 +1,230 @@
+/* ===== Reset & Base ===== */
+* { box-sizing: border-box; }
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-dark);
+  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+a { transition: var(--transition); }
+
+/* ===== Layout ===== */
+.app-wrapper {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.app-body {
+  display: flex;
+  flex: 1;
+}
+
+.main-content {
+  flex: 1;
+  padding: 24px;
+  background: var(--bg-main);
+  min-height: calc(100vh - 64px);
+  transition: var(--transition);
+}
+
+/* ===== Navbar ===== */
+.top-navbar {
+  background: var(--bg-card) !important;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+
+.top-navbar .navbar-brand {
+  font-weight: 700;
+  color: var(--primary) !important;
+  font-size: 1.2rem;
+}
+
+.top-navbar .nav-link {
+  color: var(--text-dark) !important;
+  font-weight: 500;
+  transition: var(--transition);
+}
+
+.top-navbar .nav-link:hover {
+  color: var(--primary) !important;
+}
+
+/* ===== Footer ===== */
+.footer {
+  background: var(--bg-card);
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  transition: var(--transition);
+}
+
+/* ===== Page Title ===== */
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ===== Alerts ===== */
+.alert {
+  border-radius: var(--radius-md);
+  border: none;
+  box-shadow: var(--shadow-md);
+}
+
+/* ===== Mobile Responsive ===== */
+@media (max-width: 768px) {
+  .main-content {
+    padding: 16px;
+  }
+  .page-title {
+    font-size: 1.35rem;
+  }
+  .top-navbar {
+    padding: 10px 16px;
+  }
+}
+
+/* ===== Messages (Fixed & Visible) ===== */
+.messages-container {
+  position: fixed;
+  top: 80px; /* تحت الـ navbar مباشرة */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  width: 100%;
+  max-width: 520px;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.message-alert {
+  pointer-events: auto;
+  border-radius: 12px;
+  border: none;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  font-weight: 600;
+  font-size: 0.92rem;
+  animation: slideDown 0.4s ease-out;
+  position: relative;
+  overflow: hidden;
+}
+
+.message-alert::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 5px;
+}
+
+.message-alert.alert-success {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+}
+.message-alert.alert-success::before { background: #065f46; }
+
+.message-alert.alert-danger,
+.message-alert.alert-error {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #fff;
+}
+.message-alert.alert-danger::before,
+.message-alert.alert-error::before { background: #7f1d1d; }
+
+.message-alert.alert-warning {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+}
+.message-alert.alert-warning::before { background: #78350f; }
+
+.message-alert.alert-info {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+}
+.message-alert.alert-info::before { background: #1e3a8a; }
+
+.message-alert .message-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.message-alert .message-content i {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.message-alert .message-content span {
+  line-height: 1.4;
+}
+
+.message-alert .btn-close {
+  filter: invert(1);
+  opacity: 0.9;
+  flex-shrink: 0;
+  padding: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.message-alert .btn-close:hover {
+  opacity: 1;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Auto hide after 6 seconds */
+.message-alert {
+  animation: slideDown 0.4s ease-out, fadeOut 0.5s ease-in 6s forwards;
+}
+
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+    transform: translateY(-20px);
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 768px) {
+  .messages-container {
+    top: 70px;
+    max-width: 100%;
+    padding: 0 12px;
+  }
+  .message-alert {
+    font-size: 0.85rem;
+    padding: 12px 14px;
+  }
+}

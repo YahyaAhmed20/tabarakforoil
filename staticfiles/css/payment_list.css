@@ -1,0 +1,99 @@
+/* ===== Payment List — تخصيصات فوق invoice_list.css ===== */
+
+/* مبلغ الدفعة */
+.payment-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #10b981;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.payment-amount i {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+/* Badge الفاتورة — قابل للنقر */
+.invoice-link-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+  transition: var(--transition);
+  white-space: nowrap;
+  font-family: 'Courier New', monospace;
+}
+
+.invoice-link-badge:hover {
+  background: #3b82f6;
+  color: #fff;
+}
+
+/* دفعة عامة (بدون فاتورة) */
+.general-payment-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  background: var(--bg-main);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+/* ملاحظات — مع truncate */
+.notes-cell {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+/* Date */
+.payment-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dark);
+  font-size: 0.88rem;
+}
+
+.payment-date i {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* Supplier avatar */
+.payment-supplier {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.payment-supplier .sup-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}

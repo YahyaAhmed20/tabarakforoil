@@ -1,0 +1,46 @@
+/* ===== Base Sales App ===== */
+.sales-page {
+  animation: fadeInUp 0.35s ease;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Shared Page Title */
+.sales-page .page-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.sales-page .page-title i {
+  color: var(--accent);
+  font-size: 1.4rem;
+}
+.sales-page .page-hint {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  margin-bottom: 24px;
+}
+
+/* Shared Empty State */
+.sales-page .empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+.sales-page .empty-state i {
+  font-size: 3.5rem;
+  color: var(--border);
+  margin-bottom: 16px;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .sales-page .page-title { font-size: 1.3rem; }
+}

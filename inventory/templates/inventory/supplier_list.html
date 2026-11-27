@@ -1,0 +1,222 @@
+{% extends "inventory/base_inventory.html" %}
+{% load static %}
+
+{% block inventory_css %}
+<link rel="stylesheet" href="{% static 'css/category_list.css' %}">
+<link rel="stylesheet" href="{% static 'css/supplier_list.css' %}">
+{% endblock %}
+
+{% block inventory_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="list-page-header">
+  <div class="header-info">
+    <h2><i class="fa-solid fa-truck-field"></i> الموردين</h2>
+    <span class="count-badge">
+      <i class="fa-solid fa-layer-group"></i>
+      {{ page_obj.paginator.count|default:suppliers|length }} مورد
+    </span>
+  </div>
+  <a href="{% url 'inventory:supplier_add' %}" class="btn-add">
+    <i class="fa-solid fa-plus"></i> إضافة مورد
+  </a>
+</div>
+
+<!-- ===== KPI Cards ===== -->
+<div class="splist-kpi-grid">
+  <div class="splist-kpi kpi-count">
+    <div class="kpi-icon"><i class="fa-solid fa-truck-field"></i></div>
+    <div>
+      <div class="kpi-value">{{ page_obj.paginator.count|default:suppliers|length }}</div>
+      <div class="kpi-label">إجمالي الموردين</div>
+    </div>
+  </div>
+  <div class="splist-kpi kpi-balance">
+    <div class="kpi-icon"><i class="fa-solid fa-wallet"></i></div>
+    <div>
+      <div class="kpi-value">{{ total_balance|default:"—" }}</div>
+      <div class="kpi-label">إجمالي الأرصدة</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toolbar: Search ===== -->
+<div class="list-toolbar">
+  <form method="get" class="search-form">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input type="text" name="q" value="{{ request.GET.q }}"
+           placeholder="ابحث باسم المورد أو الهاتف...">
+  </form>
+  {% if request.GET.q %}
+  <a href="{% url 'inventory:supplier_list' %}" class="btn-search">
+    <i class="fa-solid fa-xmark"></i> مسح البحث
+  </a>
+  {% endif %}
+</div>
+
+<!-- ===== Table ===== -->
+<div class="list-table-wrapper">
+  <table class="list-table">
+    <thead>
+      <tr>
+        <th>المورد</th>
+        <th>الهاتف</th>
+        <th>العنوان</th>
+        <th>الرصيد</th>
+        <th width="120">إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for supplier in suppliers %}
+      <tr>
+        <td data-label="المورد">
+          <div class="cat-name">
+            <div class="cat-avatar">{{ supplier.name|first|upper }}</div>
+            <div>
+              <div class="cat-text">{{ supplier.name }}</div>
+              {% if supplier.company_name %}
+              <small class="text-muted d-block" style="font-size:0.78rem;">{{ supplier.company_name }}</small>
+              {% endif %}
+            </div>
+          </div>
+        </td>
+        <td data-label="الهاتف">
+          {% if supplier.phone %}
+            <a href="tel:{{ supplier.phone }}" style="color:var(--text-dark); text-decoration:none;">
+              <i class="fa-solid fa-phone" style="color:var(--text-muted); font-size:0.8rem;"></i>
+              {{ supplier.phone }}
+            </a>
+          {% else %}—{% endif %}
+        </td>
+        <td data-label="العنوان">
+          <span class="cat-description">{{ supplier.address|default:"—"|truncatechars:40 }}</span>
+        </td>
+        <td data-label="الرصيد">
+          {% if supplier.balance %}
+            {% if supplier.balance > 0 %}
+              <span class="balance-cell positive">
+                <i class="fa-solid fa-arrow-up"></i>
+                {{ supplier.balance }}
+              </span>
+            {% elif supplier.balance < 0 %}
+              <span class="balance-cell negative">
+                <i class="fa-solid fa-arrow-down"></i>
+                {{ supplier.balance }}
+              </span>
+            {% else %}
+              <span class="balance-cell zero">0.00</span>
+            {% endif %}
+          {% else %}
+            <span class="balance-cell zero">0.00</span>
+          {% endif %}
+        </td>
+        <td data-label="">
+          <div class="action-group">
+            <a href="{% url 'inventory:supplier_edit' supplier.pk %}"
+               class="btn-icon edit" title="تعديل">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </a>
+            <button type="button"
+                    class="btn-icon delete" title="حذف"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteSupplierModal"
+                    data-supplier-name="{{ supplier.name }}"
+                    data-delete-url="{% url 'inventory:supplier_delete' supplier.pk %}">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5">
+          <div class="empty-state-list">
+            <i class="fa-solid fa-truck-field"></i>
+            <h4>لا يوجد موردين</h4>
+            <p>ابدأ بإضافة أول مورد إلى النظام</p>
+            <a href="{% url 'inventory:supplier_add' %}" class="btn-add">
+              <i class="fa-solid fa-plus"></i> إضافة مورد
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Pagination ===== -->
+{% if is_paginated %}
+<div class="pagination-wrapper">
+  <ul class="pagination-custom">
+    {% if page_obj.has_previous %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        <i class="fa-solid fa-chevron-right"></i> السابق
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled"><i class="fa-solid fa-chevron-right"></i> السابق</span></li>
+    {% endif %}
+
+    <li><span class="page-btn active">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+    {% if page_obj.has_next %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        التالي <i class="fa-solid fa-chevron-left"></i>
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled">التالي <i class="fa-solid fa-chevron-left"></i></span></li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+<!-- ===== Delete Modal ===== -->
+<div class="modal fade" id="deleteSupplierModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="deleteSupplierForm">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            تأكيد حذف المورد
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>هل أنت متأكد من حذف هذا المورد؟</p>
+          <div class="cat-to-delete" id="supplierToDeleteName">—</div>
+          <small class="text-muted d-block mt-3">
+            <i class="fa-solid fa-circle-info"></i>
+            لا يمكن التراجع عن هذه العملية.
+          </small>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            إلغاء
+          </button>
+          <button type="submit" class="btn btn-danger">
+            <i class="fa-solid fa-trash"></i> نعم، احذف
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block inventory_js %}
+<script>
+  const deleteModal = document.getElementById('deleteSupplierModal');
+  deleteModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    document.getElementById('supplierToDeleteName').textContent = button.dataset.supplierName;
+    document.getElementById('deleteSupplierForm').action = button.dataset.deleteUrl;
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "sales/base_sales.html" %}
+{% load static %}
+
+{% block sales_css %}
+<link rel="stylesheet" href="{% static 'css/shift_list.css' %}">
+{% endblock %}
+
+{% block sales_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="sl-header">
+  <h2><i class="fa-solid fa-clock"></i> سجل الورديات</h2>
+  <a href="{% url 'sales:shift_start' %}" class="btn-new-shift">
+    <i class="fa-solid fa-plus"></i> بدء وردية جديدة
+  </a>
+</div>
+
+<!-- ===== KPI Cards ===== -->
+<div class="sl-kpi-grid">
+  <div class="sl-kpi kpi-all">
+    <div class="kpi-icon"><i class="fa-solid fa-list-check"></i></div>
+    <div>
+      <div class="kpi-value">{{ page_obj.paginator.count|default:shifts|length }}</div>
+      <div class="kpi-label">إجمالي الورديات</div>
+    </div>
+  </div>
+  <div class="sl-kpi kpi-active">
+    <div class="kpi-icon"><i class="fa-solid fa-circle-play"></i></div>
+    <div>
+      <div class="kpi-value">{{ active_count|default:"—" }}</div>
+      <div class="kpi-label">ورديات نشطة</div>
+    </div>
+  </div>
+  <div class="sl-kpi kpi-closed">
+    <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+    <div>
+      <div class="kpi-value">{{ closed_count|default:"—" }}</div>
+      <div class="kpi-label">ورديات مغلقة</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toolbar ===== -->
+<div class="sl-toolbar">
+  <form method="get" class="sl-search-form">
+    <div class="sl-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" name="q" value="{{ request.GET.q }}"
+             placeholder="ابحث باسم الكاشير...">
+    </div>
+    <button type="submit" class="btn-filter">
+      <i class="fa-solid fa-filter"></i> بحث
+    </button>
+    {% if request.GET.q %}
+    <a href="{% url 'sales:shift_list' %}" class="btn-reset">
+      <i class="fa-solid fa-xmark"></i> مسح
+    </a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- ===== Table ===== -->
+<div class="sl-table-wrapper">
+  <table class="sl-table">
+    <thead>
+      <tr>
+        <th>الكاشير</th>
+        <th>وقت البدء</th>
+        <th>رصيد الافتتاح</th>
+        <th>الحالة</th>
+        <th width="160">الإجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in shifts %}
+      <tr class="{% if s.is_active %}shift-active{% endif %}">
+        <td data-label="الكاشير">
+          <div class="cashier-cell">
+            <div class="cashier-avatar">{{ s.user.username|first|upper }}</div>
+            <span class="cashier-name">{{ s.user.username }}</span>
+          </div>
+        </td>
+        <td data-label="وقت البدء">
+          <span class="shift-date">
+            <i class="fa-solid fa-calendar"></i>
+            {{ s.start_time|date:"Y-m-d H:i" }}
+          </span>
+        </td>
+        <td data-label="رصيد الافتتاح">
+          <span class="opening-amount">{{ s.opening_cash }} ج.م</span>
+        </td>
+        <td data-label="الحالة">
+          {% if s.is_active %}
+            <span class="shift-status active">نشطة</span>
+          {% else %}
+            <span class="shift-status closed">مغلقة</span>
+          {% endif %}
+        </td>
+        <td data-label="">
+          <a href="{% url 'sales:shift_detail' s.pk %}"
+             class="btn-view-shift {% if s.is_active %}close-mode{% endif %}">
+            {% if s.is_active %}
+              <i class="fa-solid fa-stop-circle"></i> إغلاق / عرض
+            {% else %}
+              <i class="fa-solid fa-eye"></i> عرض التفاصيل
+            {% endif %}
+          </a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5">
+          <div class="sl-empty">
+            <i class="fa-solid fa-clock"></i>
+            <h4>لا توجد ورديات مسجلة بعد</h4>
+            <p>ابدأ أول وردية لك الآن</p>
+            <a href="{% url 'sales:shift_start' %}" class="btn-new-shift">
+              <i class="fa-solid fa-plus"></i> بدء وردية
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Pagination ===== -->
+{% if is_paginated %}
+<div class="sl-pagination">
+  <ul>
+    {% if page_obj.has_previous %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        <i class="fa-solid fa-chevron-right"></i> السابق
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled"><i class="fa-solid fa-chevron-right"></i> السابق</span></li>
+    {% endif %}
+
+    <li><span class="page-btn active">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+    {% if page_obj.has_next %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        التالي <i class="fa-solid fa-chevron-left"></i>
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled">التالي <i class="fa-solid fa-chevron-left"></i></span></li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+{% endblock %}

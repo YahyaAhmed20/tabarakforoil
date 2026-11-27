@@ -1,0 +1,118 @@
+{% extends "sales/base_sales.html" %}
+{% load static %}
+
+{% block sales_css %}
+<link rel="stylesheet" href="{% static 'css/shift_start.css' %}">
+{% endblock %}
+
+{% block sales_content %}
+
+<div class="ss-wrapper">
+  <div class="ss-card">
+
+    <!-- Header -->
+    <div class="ss-header">
+      <div class="ss-icon">
+        <i class="fa-solid fa-play-circle"></i>
+      </div>
+      <h2>بدء وردية جديدة</h2>
+      <p>أدخل رصيد الافتتاح الموجود في الدرج</p>
+    </div>
+
+    <!-- Body -->
+    <div class="ss-body">
+
+      <!-- Info -->
+      <div class="ss-info-box">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>تأكد من عدّ المبلغ الموجود في الدرج قبل بدء الوردية. هذا الرصيد سيُستخدم لحساب الفرق عند الإغلاق.</span>
+      </div>
+
+      <!-- Form -->
+      <form method="post" id="startShiftForm">
+        {% csrf_token %}
+
+        <label class="ss-form-label" for="{{ form.opening_cash.id_for_label }}">
+          {{ form.opening_cash.label|default:"رصيد الافتتاح" }}
+          <span class="required">*</span>
+        </label>
+
+        <div class="ss-amount-input-wrapper">
+          <span class="currency">ج.م</span>
+          <input type="number"
+                 step="0.01"
+                 min="0"
+                 name="opening_cash"
+                 id="{{ form.opening_cash.id_for_label }}"
+                 class="ss-amount-input"
+                 placeholder="0.00"
+                 required
+                 value="{{ form.opening_cash.value|default:'' }}">
+        </div>
+
+        {% if form.opening_cash.errors %}
+        <div class="ss-error">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          {{ form.opening_cash.errors.0 }}
+        </div>
+        {% endif %}
+
+        <!-- Quick Amounts -->
+        <div class="ss-quick-amounts">
+          <button type="button" class="ss-quick-btn" data-amount="0">0</button>
+          <button type="button" class="ss-quick-btn" data-amount="100">100</button>
+          <button type="button" class="ss-quick-btn" data-amount="500">500</button>
+          <button type="button" class="ss-quick-btn" data-amount="1000">1000</button>
+        </div>
+
+        <button type="submit" class="ss-submit-btn" id="submitBtn">
+          <i class="fa-solid fa-play"></i>
+          ابدأ الوردية
+        </button>
+      </form>
+
+      <a href="{% url 'sales:shift_list' %}" class="ss-cancel-link">
+        <i class="fa-solid fa-arrow-right"></i> عودة للورديات
+      </a>
+
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block sales_js %}
+<script>
+(function () {
+  const input = document.querySelector('.ss-amount-input');
+  const form = document.getElementById('startShiftForm');
+  const submitBtn = document.getElementById('submitBtn');
+
+  // Quick amounts
+  document.querySelectorAll('.ss-quick-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+      input.value = this.dataset.amount;
+      input.focus();
+    });
+  });
+
+  // Focus input on load
+  if (input) {
+    input.focus();
+    input.select();
+  }
+
+  // Loading on submit
+  if (form) {
+    form.addEventListener('submit', function () {
+      if (input.value === '' || parseFloat(input.value) < 0) {
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ البدء...';
+    });
+  }
+})();
+</script>
+{% endblock %}

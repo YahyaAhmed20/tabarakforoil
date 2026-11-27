@@ -1,0 +1,103 @@
+/* ===== Buttons ===== */
+.btn {
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  padding: 9px 18px;
+  transition: var(--transition);
+  border: none;
+}
+
+.btn-primary {
+  background: var(--primary) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(30,58,95,0.25);
+}
+.btn-primary:hover {
+  background: var(--primary-light) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(30,58,95,0.35);
+}
+
+.btn-accent {
+  background: var(--accent) !important;
+  color: #fff !important;
+}
+.btn-accent:hover {
+  background: var(--accent-hover) !important;
+  transform: translateY(-1px);
+}
+
+.btn-success { background: var(--success) !important; color:#fff !important; }
+.btn-danger  { background: var(--danger)  !important; color:#fff !important; }
+.btn-warning { background: var(--warning) !important; color:#fff !important; }
+
+.btn-outline-primary {
+  border: 2px solid var(--primary) !important;
+  color: var(--primary) !important;
+  background: transparent;
+}
+.btn-outline-primary:hover {
+  background: var(--primary) !important;
+  color: #fff !important;
+}
+
+/* ===== Cards ===== */
+.card {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.card-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border) !important;
+  font-weight: 600;
+  color: var(--text-dark);
+  padding: 16px 20px;
+}
+
+.card-body {
+  padding: 20px;
+  color: var(--text-dark);
+}
+
+/* ===== Tables ===== */
+.table {
+  color: var(--text-dark) !important;
+  background: var(--bg-card);
+}
+.table thead th {
+  background: var(--bg-main) !important;
+  color: var(--text-muted) !important;
+  border-bottom: 2px solid var(--border) !important;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+.table tbody tr:hover {
+  background: var(--bg-main);
+}
+
+/* ===== Forms ===== */
+.form-control, .form-select {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-dark) !important;
+  border-radius: var(--radius-sm);
+  padding: 9px 14px;
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(30,58,95,0.1) !important;
+}
+
+/* ===== Mobile buttons full width ===== */
+@media (max-width: 576px) {
+  .btn-block-mobile { width: 100%; }
+}

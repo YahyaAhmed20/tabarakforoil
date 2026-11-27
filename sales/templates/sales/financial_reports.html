@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid py-4">
+    <h2 class="mb-4"><i class="fa-solid fa-chart-line me-2"></i>التقارير المالية للورديات</h2>
+    
+    <!-- بطاقات الإحصائيات الشاملة -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-white-50">إجمالي المبيعات النقدية (المتوقع)</h6>
+                    <h3 class="mb-0">{{ stats.total_expected|floatformat:2 }} ج.م</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-white-50">الرصيد الافتتاحي الكلي</h6>
+                    <h3 class="mb-0">{{ stats.total_opening|floatformat:2 }} ج.م</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card {% if stats.total_variance < 0 %}bg-danger{% elif stats.total_variance > 0 %}bg-warning text-dark{% else %}bg-info{% endif %} text-white h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="{% if stats.total_variance > 0 and stats.total_variance != 0 %}text-dark{% else %}text-white-50{% endif %}">صافي العجز / الزيادة</h6>
+                    <h3 class="mb-0">{{ stats.total_variance|floatformat:2 }} ج.م</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-secondary text-white h-100 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-white-50">عدد الورديات المغلقة</h6>
+                    <h3 class="mb-0">{{ shifts.paginator.count }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- جدول تفاصيل الورديات -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white fw-bold py-3">تفاصيل الورديات</div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">الكاشير</th>
+                        <th>تاريخ البدء</th>
+                        <th>تاريخ الإغلاق</th>
+                        <th>افتتاحي</th>
+                        <th>متوقع</th>
+                        <th>فعلي</th>
+                        <th class="text-center">العجز/الزيادة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for shift in shifts %}
+                    <tr>
+                        <td class="ps-4 fw-bold">{{ shift.user }}</td>
+                        <td>{{ shift.start_time|date:"Y-m-d H:i" }}</td>
+                        <td>{{ shift.end_time|date:"Y-m-d H:i" }}</td>
+                        <td>{{ shift.opening_cash|floatformat:2 }}</td>
+                        <td>{{ shift.expected_cash|floatformat:2 }}</td>
+                        <td>{{ shift.closing_cash|floatformat:2 }}</td>
+                        <td class="text-center">
+                            {% if shift.variance < 0 %}
+                                <span class="badge bg-danger rounded-pill px-3 py-2">عجز {{ shift.variance|floatformat:2 }}</span>
+                            {% elif shift.variance > 0 %}
+                                <span class="badge bg-warning text-dark rounded-pill px-3 py-2">زيادة {{ shift.variance|floatformat:2 }}</span>
+                            {% else %}
+                                <span class="badge bg-success rounded-pill px-3 py-2">✅ متطابق</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-5">لا توجد ورديات مغلقة لعرضها</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- ترقيم الصفحات -->
+    {% if is_paginated %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">السابق</a></li>
+            {% endif %}
+            <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">التالي</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

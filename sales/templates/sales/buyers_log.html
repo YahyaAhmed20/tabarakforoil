@@ -1,0 +1,179 @@
+{% extends "sales/base_sales.html" %}
+{% load static %}
+
+{% block sales_css %}
+<link rel="stylesheet" href="{% static 'css/buyers_log.css' %}">
+{% endblock %}
+
+{% block sales_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="bl-header">
+  <h2><i class="fa-solid fa-users-viewfinder"></i> سجل المشتريات والمراجعين</h2>
+</div>
+
+<!-- ===== KPI Cards ===== -->
+<div class="bl-kpi-grid">
+  <div class="bl-kpi kpi-all">
+    <div class="kpi-icon"><i class="fa-solid fa-receipt"></i></div>
+    <div>
+      <div class="kpi-value">{{ page_obj.paginator.count|default:invoices|length }}</div>
+      <div class="kpi-label">إجمالي السجلات</div>
+    </div>
+  </div>
+  <div class="bl-kpi kpi-registered">
+    <div class="kpi-icon"><i class="fa-solid fa-user-check"></i></div>
+    <div>
+      <div class="kpi-value">{{ registered_count|default:"—" }}</div>
+      <div class="kpi-label">عملاء مسجلين</div>
+    </div>
+  </div>
+  <div class="bl-kpi kpi-manual">
+    <div class="kpi-icon"><i class="fa-solid fa-user-pen"></i></div>
+    <div>
+      <div class="kpi-value">{{ manual_count|default:"—" }}</div>
+      <div class="kpi-label">أسماء يدوية</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toolbar ===== -->
+<div class="bl-toolbar">
+  <form method="get" class="bl-search-form">
+    <div class="bl-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" name="q" value="{{ request.GET.q }}"
+             placeholder="بحث باسم المشتري أو رقم الفاتورة...">
+    </div>
+    <button type="submit" class="btn-filter">
+      <i class="fa-solid fa-filter"></i> بحث
+    </button>
+    {% if request.GET.q %}
+    <a href="{% url 'sales:buyers_log' %}" class="btn-reset">
+      <i class="fa-solid fa-xmark"></i> مسح
+    </a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- ===== Table ===== -->
+<div class="bl-table-wrapper">
+  <table class="bl-table">
+    <thead>
+      <tr>
+        <th>التاريخ</th>
+        <th>المشتري</th>
+        <th>نوع التسجيل</th>
+        <th>رقم الفاتورة</th>
+        <th>الإجمالي</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for inv in invoices %}
+      <tr>
+        <td data-label="التاريخ">
+          <span class="bl-date">
+            <i class="fa-solid fa-calendar"></i>
+            {{ inv.created_at|date:"Y-m-d H:i" }}
+          </span>
+        </td>
+        <td data-label="المشتري">
+          <div class="buyer-name">
+            <div class="buyer-avatar {% if inv.buyer_name %}manual{% elif inv.customer %}registered{% else %}general{% endif %}">
+              {% if inv.buyer_name %}
+                {{ inv.buyer_name|first|upper }}
+              {% elif inv.customer %}
+                {{ inv.customer.name|first|upper }}
+              {% else %}
+                <i class="fa-solid fa-user"></i>
+              {% endif %}
+            </div>
+            <div class="buyer-info">
+              <div class="buyer-main">
+                {% if inv.buyer_name %}
+                  {{ inv.buyer_name }}
+                {% elif inv.customer %}
+                  {{ inv.customer.name }}
+                {% else %}
+                  —
+                {% endif %}
+              </div>
+              {% if inv.customer %}
+              <div class="buyer-sub">
+                <i class="fa-solid fa-id-card" style="font-size:0.7rem;"></i> عميل مسجل
+              </div>
+              {% elif inv.buyer_name %}
+              <div class="buyer-sub">
+                <i class="fa-solid fa-pen" style="font-size:0.7rem;"></i> اسم يدوي
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </td>
+        <td data-label="نوع التسجيل">
+          {% if inv.buyer_name %}
+            <span class="type-badge manual">
+              <i class="fa-solid fa-pen"></i> اسم يدوي
+            </span>
+          {% elif inv.customer %}
+            <span class="type-badge registered">
+              <i class="fa-solid fa-user-check"></i> عميل مسجل
+            </span>
+          {% else %}
+            <span class="type-badge general">
+              <i class="fa-solid fa-minus"></i> عام
+            </span>
+          {% endif %}
+        </td>
+        <td data-label="رقم الفاتورة">
+          <span class="invoice-num">{{ inv.invoice_number }}</span>
+        </td>
+        <td data-label="الإجمالي">
+          <span class="amount-value">{{ inv.total_amount|floatformat:2 }} ج.م</span>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="5">
+          <div class="bl-empty">
+            <i class="fa-solid fa-folder-open"></i>
+            <h4>لا توجد سجلات مطابقة</h4>
+            <p>حاول البحث بكلمة مختلفة أو تحقق من وجود مبيعات</p>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Pagination ===== -->
+{% if is_paginated %}
+<div class="bl-pagination">
+  <ul>
+    {% if page_obj.has_previous %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        <i class="fa-solid fa-chevron-right"></i> السابق
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled"><i class="fa-solid fa-chevron-right"></i> السابق</span></li>
+    {% endif %}
+
+    <li><span class="page-btn active">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+    {% if page_obj.has_next %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        التالي <i class="fa-solid fa-chevron-left"></i>
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled">التالي <i class="fa-solid fa-chevron-left"></i></span></li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+{% endblock %}

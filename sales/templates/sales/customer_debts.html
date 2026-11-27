@@ -1,0 +1,109 @@
+{% extends "sales/base_sales.html" %}
+{% load static %}
+
+{% block sales_css %}
+<link rel="stylesheet" href="{% static 'css/customer_debts.css' %}">
+{% endblock %}
+
+{% block sales_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="debts-header">
+  <h2><i class="fa-solid fa-file-invoice-dollar"></i> سجل الشكك (الديون المستحقة)</h2>
+  <a href="{% url 'sales:customer_add' %}" class="btn-new-customer">
+    <i class="fa-solid fa-plus"></i> عميل جديد
+  </a>
+</div>
+
+<!-- ===== KPI Cards ===== -->
+<div class="debts-kpi-grid">
+  <div class="debts-kpi kpi-count">
+    <div class="kpi-icon"><i class="fa-solid fa-users"></i></div>
+    <div>
+      <div class="kpi-value">{{ customers|length }}</div>
+      <div class="kpi-label">عملاء عليهم ديون</div>
+    </div>
+  </div>
+  <div class="debts-kpi kpi-total">
+    <div class="kpi-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+    <div>
+      <div class="kpi-value">{{ total_debts|default:"—" }}</div>
+      <div class="kpi-label">إجمالي الديون</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Customers Grid ===== -->
+<div class="row g-4">
+  {% for c in customers %}
+  <div class="col-md-6 col-lg-4">
+    <div class="debt-card">
+
+      <!-- Top: Name + Phone -->
+      <div class="card-top">
+        <div class="customer-info">
+          <div class="avatar">{{ c.name|first|upper }}</div>
+          <div style="min-width:0">
+            <h5>{{ c.name }}</h5>
+            <div class="phone">
+              <i class="fa-solid fa-phone"></i>
+              {{ c.phone|default:"لا يوجد هاتف" }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Amount -->
+      <div class="debt-amount-section">
+        <div class="debt-amount">{{ c.current_balance }} ج.م</div>
+        <div class="debt-label">إجمالي المبلغ المستحق</div>
+      </div>
+
+      <!-- Quick Payment -->
+      <form method="post" action="{% url 'sales:customer_pay' c.pk %}" class="debt-payment-form">
+        {% csrf_token %}
+        <div class="input-group">
+          <input type="number" step="0.01" name="amount"
+                 placeholder="مبلغ التحصيل"
+                 required min="0.01" max="{{ c.current_balance }}">
+          <button class="btn-pay" type="submit">
+            <i class="fa-solid fa-check"></i> سداد
+          </button>
+        </div>
+      </form>
+
+      <!-- Payment History -->
+      <div class="debt-history">
+        <h6><i class="fa-solid fa-history"></i> آخر عمليات السداد</h6>
+        <ul>
+          {% for pay in c.payments.all|slice:":3" %}
+          <li>
+            <span>
+              <i class="fa-solid fa-calendar" style="font-size:0.7rem;"></i>
+              {{ pay.date|date:"Y-m-d" }}
+              {% if pay.created_by %}
+                <small>({{ pay.created_by.username }})</small>
+              {% endif %}
+            </span>
+            <span class="pay-amount">{{ pay.amount }} ج.م</span>
+          </li>
+          {% empty %}
+          <li class="empty-history">لا توجد دفعات مسجلة</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="debts-empty">
+      <i class="fa-solid fa-circle-check"></i>
+      <h3>لا توجد ديون مستحقة حالياً 🎉</h3>
+      <p>جميع العملاء قاموا بسداد مستحقاتهم أو لم يتم البيع الآجل بعد.</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

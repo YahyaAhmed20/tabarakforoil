@@ -1,0 +1,225 @@
+{% extends "sales/base_sales.html" %}
+{% load static %}
+
+{% block sales_css %}
+<link rel="stylesheet" href="{% static 'css/shift_detail.css' %}">
+{% endblock %}
+
+{% block sales_content %}
+
+<!-- ===== Breadcrumb ===== -->
+<nav class="sd-breadcrumb">
+  <a href="{% url 'sales:shift_list' %}">
+    <i class="fa-solid fa-clock"></i> سجل الورديات
+  </a>
+  <i class="fa-solid fa-chevron-left"></i>
+  <span>وردية #{{ shift.pk }}</span>
+</nav>
+
+<!-- ===== Layout ===== -->
+<div class="sd-layout">
+
+  <!-- Main Card -->
+  <div class="sd-main-card">
+
+    <!-- Header -->
+    <div class="sd-main-header">
+      <h2>
+        <i class="fa-solid fa-receipt"></i>
+        تفاصيل الوردية #{{ shift.pk }}
+      </h2>
+      {% if shift.is_active %}
+        <span class="sd-status-badge active">نشطة</span>
+      {% else %}
+        <span class="sd-status-badge closed">مغلقة</span>
+      {% endif %}
+    </div>
+
+    <!-- Body -->
+    <div class="sd-main-body">
+
+      <!-- Info Row -->
+      <div class="sd-info-row">
+        <div class="sd-info-item">
+          <div class="icon-circle"><i class="fa-solid fa-user"></i></div>
+          <div>
+            <div class="label">الكاشير</div>
+            <div class="value">{{ shift.user.username }}</div>
+          </div>
+        </div>
+        <div class="sd-info-item">
+          <div class="icon-circle"><i class="fa-solid fa-calendar"></i></div>
+          <div>
+            <div class="label">وقت البدء</div>
+            <div class="value">{{ shift.start_time|date:"Y-m-d H:i" }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="sd-stats-grid">
+        <div class="sd-stat-card opening">
+          <div class="stat-icon"><i class="fa-solid fa-door-open"></i></div>
+          <div class="stat-label">رصيد الافتتاح</div>
+          <div class="stat-value">{{ shift.opening_cash }} ج.م</div>
+        </div>
+        <div class="sd-stat-card cash">
+          <div class="stat-icon"><i class="fa-solid fa-money-bill-wave"></i></div>
+          <div class="stat-label">المبيعات النقدية</div>
+          <div class="stat-value">{{ cash_sales }} ج.م</div>
+        </div>
+        <div class="sd-stat-card total">
+          <div class="stat-icon"><i class="fa-solid fa-receipt"></i></div>
+          <div class="stat-label">إجمالي الفواتير</div>
+          <div class="stat-value">{{ total_sales_value }} ج.م</div>
+        </div>
+      </div>
+
+      <!-- Invoice Count -->
+      <div class="sd-invoice-count">
+        <i class="fa-solid fa-file-invoice"></i>
+        عدد الفواتير المسجلة: <strong>{{ invoices_count }}</strong>
+      </div>
+
+      <!-- Expected Cash -->
+      <div class="sd-expected-cash">
+        <span class="label">
+          <i class="fa-solid fa-calculator"></i>
+          الرصيد المتوقع في الدرج
+        </span>
+        <span class="value">{{ expected_cash }} ج.م</span>
+      </div>
+
+      <!-- Closed Info -->
+      {% if not shift.is_active %}
+      <div class="sd-closed-info">
+        <div class="closed-icon"><i class="fa-solid fa-circle-check"></i></div>
+        <h4>تم إغلاق الوردية</h4>
+        <p class="closing-date">{{ shift.end_time|date:"Y-m-d H:i" }}</p>
+        <div class="closing-amount">
+          <i class="fa-solid fa-vault"></i>
+          {{ shift.closing_cash }} ج.م
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+  <!-- Side Card: Close Shift -->
+  {% if shift.is_active %}
+  <div class="sd-side-card">
+    <div class="sd-side-header">
+      <i class="fa-solid fa-lock"></i> إغلاق الوردية
+    </div>
+    <div class="sd-side-body">
+      <form method="post" action="{% url 'sales:shift_close' shift.pk %}" id="closeShiftForm">
+        {% csrf_token %}
+
+        <label class="form-label" for="closing_cash">
+          المبلغ الفعلي في الدرج
+        </label>
+        <input type="number" step="0.01" name="closing_cash" id="closing_cash"
+               class="sd-closing-input" required
+               placeholder="0.00"
+               data-expected="{{ expected_cash_value|default:'0' }}">
+
+        <!-- Variance Preview -->
+        <div class="sd-variance-preview" id="variancePreview">
+          <span class="label"><i class="fa-solid fa-calculator"></i> الفرق</span>
+          <span class="value" id="varianceValue">0.00 ج.م</span>
+        </div>
+
+        <!-- Warning -->
+        <div class="sd-warning" id="varianceWarning">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>يوجد فرق كبير بين المبلغ الفعلي والمتوقع. تأكد من المبلغ.</span>
+        </div>
+
+        <button type="submit" class="sd-close-btn" id="closeSubmitBtn">
+          <i class="fa-solid fa-lock"></i> إغلاق الوردية
+        </button>
+      </form>
+
+      <a href="{% url 'sales:shift_list' %}" class="sd-back-btn">
+        <i class="fa-solid fa-arrow-right"></i> عودة للقائمة
+      </a>
+    </div>
+  </div>
+  {% else %}
+  <div class="sd-side-card">
+    <div class="sd-side-body" style="padding: 24px;">
+      <a href="{% url 'sales:shift_list' %}" class="sd-back-btn" style="margin-top:0">
+        <i class="fa-solid fa-arrow-right"></i> عودة للقائمة
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block sales_js %}
+<script>
+(function () {
+  const input = document.getElementById('closing_cash');
+  const preview = document.getElementById('variancePreview');
+  const valueEl = document.getElementById('varianceValue');
+  const warning = document.getElementById('varianceWarning');
+  const submitBtn = document.getElementById('closeSubmitBtn');
+
+  if (!input) return;
+
+  const expected = parseFloat(input.dataset.expected) || {{ expected_cash_value|default:0 }};
+
+  function calcVariance() {
+    const actual = parseFloat(input.value);
+    if (isNaN(actual) || input.value === '') {
+      preview.classList.remove('show');
+      warning.classList.remove('show');
+      return;
+    }
+
+    const diff = actual - expected;
+    const absDiff = Math.abs(diff);
+
+    // reset classes
+    preview.classList.remove('balance', 'deficit', 'surplus');
+    preview.classList.add('show');
+
+    if (absDiff < 0.01) {
+      preview.classList.add('balance');
+      valueEl.textContent = '0.00 ج.م';
+    } else if (diff < 0) {
+      preview.classList.add('deficit');
+      valueEl.textContent = '−' + absDiff.toFixed(2) + ' ج.م';
+    } else {
+      preview.classList.add('surplus');
+      valueEl.textContent = '+' + absDiff.toFixed(2) + ' ج.م';
+    }
+
+    // Warning لو الفرق كبير (أكبر من 50 جنيه مثلاً)
+    if (absDiff > 50) {
+      warning.classList.add('show');
+    } else {
+      warning.classList.remove('show');
+    }
+  }
+
+  input.addEventListener('input', calcVariance);
+
+  // Validate before submit
+  document.getElementById('closeShiftForm').addEventListener('submit', function (e) {
+    const actual = parseFloat(input.value);
+    if (isNaN(actual) || actual < 0) {
+      e.preventDefault();
+      input.focus();
+      return;
+    }
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الإغلاق...';
+  });
+})();
+</script>
+{% endblock %}

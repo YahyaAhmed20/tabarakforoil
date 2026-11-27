@@ -1,0 +1,181 @@
+{% extends "inventory/base_inventory.html" %}
+{% load static %}
+
+{% block inventory_css %}
+<link rel="stylesheet" href="{% static 'css/category_list.css' %}">
+<link rel="stylesheet" href="{% static 'css/unit_list.css' %}">
+{% endblock %}
+
+{% block inventory_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="list-page-header">
+  <div class="header-info">
+    <h2><i class="fa-solid fa-scale-balanced"></i> وحدات القياس</h2>
+    <span class="count-badge">
+      <i class="fa-solid fa-layer-group"></i>
+      {{ page_obj.paginator.count|default:units|length }} وحدة
+    </span>
+  </div>
+  <a href="{% url 'inventory:unit_add' %}" class="btn-add">
+    <i class="fa-solid fa-plus"></i> إضافة وحدة
+  </a>
+</div>
+
+<!-- ===== Table ===== -->
+<div class="list-table-wrapper">
+  <table class="list-table">
+    <thead>
+      <tr>
+        <th>الوحدة</th>
+        <th>الرمز</th>
+        <th>معامل التحويل</th>
+        <th width="120">إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for unit in units %}
+      <tr>
+        <td data-label="الوحدة">
+          <div class="cat-name">
+            <div class="cat-avatar">
+              <i class="fa-solid fa-ruler" style="font-size:0.9rem;"></i>
+            </div>
+            <div>
+              <div class="cat-text">{{ unit.name }}</div>
+              {% if unit.is_active == False %}
+              <span class="status-badge inactive" style="font-size:0.7rem;padding:2px 6px;">
+                <i class="fa-solid fa-circle" style="font-size:0.4rem;"></i> غير نشطة
+              </span>
+              {% endif %}
+            </div>
+          </div>
+        </td>
+        <td data-label="الرمز">
+          {% if unit.symbol %}
+            <span class="unit-symbol">{{ unit.symbol }}</span>
+          {% else %}
+            —
+          {% endif %}
+        </td>
+        <td data-label="معامل التحويل">
+          {% if unit.conversion_factor == 1 %}
+            <span class="conversion-badge base-unit">
+              <i class="fa-solid fa-star"></i> وحدة أساسية
+            </span>
+          {% else %}
+            <span class="conversion-badge">
+              × {{ unit.conversion_factor }}
+            </span>
+          {% endif %}
+        </td>
+        <td data-label="">
+          <div class="action-group">
+            <a href="{% url 'inventory:unit_edit' unit.pk %}"
+               class="btn-icon edit" title="تعديل">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </a>
+            <button type="button"
+                    class="btn-icon delete" title="حذف"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteUnitModal"
+                    data-unit-name="{{ unit.name }}"
+                    data-delete-url="{% url 'inventory:unit_delete' unit.pk %}">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="4">
+          <div class="empty-state-list">
+            <i class="fa-solid fa-scale-balanced"></i>
+            <h4>لا توجد وحدات</h4>
+            <p>ابدأ بإضافة أول وحدة قياس (قطعة، كرتونة، لتر...)</p>
+            <a href="{% url 'inventory:unit_add' %}" class="btn-add">
+              <i class="fa-solid fa-plus"></i> إضافة وحدة
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Pagination ===== -->
+{% if is_paginated %}
+<div class="pagination-wrapper">
+  <ul class="pagination-custom">
+    {% if page_obj.has_previous %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.previous_page_number }}">
+        <i class="fa-solid fa-chevron-right"></i> السابق
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled"><i class="fa-solid fa-chevron-right"></i> السابق</span></li>
+    {% endif %}
+
+    <li><span class="page-btn active">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+    {% if page_obj.has_next %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.next_page_number }}">
+        التالي <i class="fa-solid fa-chevron-left"></i>
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled">التالي <i class="fa-solid fa-chevron-left"></i></span></li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+<!-- ===== Delete Modal ===== -->
+<div class="modal fade" id="deleteUnitModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="deleteUnitForm">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            تأكيد حذف الوحدة
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>هل أنت متأكد من حذف هذه الوحدة؟</p>
+          <div class="cat-to-delete" id="unitToDeleteName">—</div>
+          <small class="text-muted d-block mt-3">
+            <i class="fa-solid fa-circle-info"></i>
+            لا يمكن التراجع عن هذه العملية.
+          </small>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            إلغاء
+          </button>
+          <button type="submit" class="btn btn-danger">
+            <i class="fa-solid fa-trash"></i> نعم، احذف
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block inventory_js %}
+<script>
+  const deleteModal = document.getElementById('deleteUnitModal');
+  deleteModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    document.getElementById('unitToDeleteName').textContent = button.dataset.unitName;
+    document.getElementById('deleteUnitForm').action = button.dataset.deleteUrl;
+  });
+</script>
+{% endblock %}

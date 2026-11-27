@@ -1,0 +1,347 @@
+{% extends "purchases/base_purchases.html" %}
+{% load static %}
+
+{% block purchases_css %}
+<link rel="stylesheet" href="{% static 'css/invoice_form.css' %}">
+{% endblock %}
+
+{% block purchases_content %}
+
+<!-- ===== Breadcrumb ===== -->
+<nav class="inv-breadcrumb">
+  <a href="{% url 'purchases:invoice_list' %}">
+    <i class="fa-solid fa-file-invoice-dollar"></i> فواتير الشراء
+  </a>
+  <i class="fa-solid fa-chevron-left"></i>
+  <span>{% if form.instance.pk %}تعديل{% else %}فاتورة جديدة{% endif %}</span>
+</nav>
+
+<!-- ===== Page Header ===== -->
+<div class="inv-form-header">
+  <div class="if-icon {% if form.instance.pk %}icon-edit{% else %}icon-create{% endif %}">
+    <i class="fa-solid {% if form.instance.pk %}fa-pen-to-square{% else %}fa-file-circle-plus{% endif %}"></i>
+  </div>
+  <div>
+    <h2>{% if form.instance.pk %}تعديل فاتورة شراء{% else %}فاتورة شراء جديدة{% endif %}</h2>
+    <p class="if-subtitle">أدخل بيانات الفاتورة وأصنافها، ثم اضغط حفظ</p>
+  </div>
+</div>
+
+<!-- ===== Form ===== -->
+<form method="post" id="invoiceForm">
+  {% csrf_token %}
+
+  <div class="inv-form-layout">
+
+    <!-- ===== Main Column ===== -->
+    <div class="inv-form-main">
+
+      <!-- Section: Invoice Info -->
+      <div class="inv-section">
+        <div class="inv-section-title">
+          <i class="fa-solid fa-circle-info"></i>
+          بيانات الفاتورة
+        </div>
+        <div class="inv-grid">
+          <div>
+            <label class="form-label">{{ form.supplier.label }} <span class="required">*</span></label>
+            {{ form.supplier }}
+            {{ form.supplier.errors }}
+          </div>
+          <div>
+            <label class="form-label">{{ form.invoice_number.label }} <span class="required">*</span></label>
+            {{ form.invoice_number }}
+            {{ form.invoice_number.errors }}
+          </div>
+          <div>
+            <label class="form-label">{{ form.date.label }} <span class="required">*</span></label>
+            {{ form.date }}
+            {{ form.date.errors }}
+          </div>
+          <div>
+            <label class="form-label">{{ form.paid_amount.label }}</label>
+            {{ form.paid_amount }}
+            {{ form.paid_amount.errors }}
+          </div>
+          <div class="full">
+            <label class="form-label">{{ form.notes.label }}</label>
+            {{ form.notes }}
+            {{ form.notes.errors }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Items -->
+      <div class="inv-section">
+        <div class="inv-section-title">
+          <i class="fa-solid fa-boxes-stacked"></i>
+          أصناف الفاتورة
+        </div>
+
+        {{ items_formset.management_form }}
+
+        {% if items_formset.non_form_errors %}
+        <div class="alert alert-danger small mb-3">{{ items_formset.non_form_errors }}</div>
+        {% endif %}
+
+        <div class="items-table-wrapper">
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th width="30"></th>
+                <th width="26%">المنتج</th>
+                <th width="10%">الكمية</th>
+                <th width="10%">الوحدة</th>
+                <th width="10%">السعر</th>
+                <th width="10%">حد التنبيه</th>
+                <th width="12%">الإجمالي</th>
+                <th width="30">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="items-table-body">
+              {% for item_form in items_formset %}
+              <tr class="item-row formset-row">
+                <td><span class="row-num">—</span></td>
+                <td data-label="المنتج">
+                  {{ item_form.product }}
+                  {{ item_form.product.errors }}
+
+                  <div class="new-product-fields">
+                    <div class="mb-2">
+                      <label class="small-label">اسم المنتج الجديد</label>
+                      {{ item_form.new_product_name }}
+                      {{ item_form.new_product_name.errors }}
+                    </div>
+                    <div class="mb-2">
+                      <label class="small-label">كود الصنف</label>
+                      {{ item_form.new_product_sku }}
+                      {{ item_form.new_product_sku.errors }}
+                    </div>
+                    <div class="inv-grid" style="gap:8px">
+                      <div>
+                        <label class="small-label">التصنيف</label>
+                        {{ item_form.new_product_category }}
+                        {{ item_form.new_product_category.errors }}
+                      </div>
+                      <div>
+                        <label class="small-label">الوحدة</label>
+                        {{ item_form.new_product_unit }}
+                        {{ item_form.new_product_unit.errors }}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td data-label="الكمية">
+                  {{ item_form.quantity }}{{ item_form.quantity.errors }}
+                </td>
+                <td data-label="الوحدة">
+                  {{ item_form.unit }}{{ item_form.unit.errors }}
+                </td>
+                <td data-label="السعر">
+                  {{ item_form.unit_price }}{{ item_form.unit_price.errors }}
+                </td>
+                <td data-label="حد التنبيه">
+                  {{ item_form.alert_threshold }}{{ item_form.alert_threshold.errors }}
+                </td>
+                <td data-label="الإجمالي">
+                  <span class="row-subtotal">0.00</span>
+                </td>
+                <td data-label="حذف">
+                  <div class="delete-checkbox">{{ item_form.DELETE }}</div>
+                </td>
+                {{ item_form.id }}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <button type="button" id="add-item-btn" class="btn-add-row">
+          <i class="fa-solid fa-plus"></i> إضافة صنف آخر
+        </button>
+      </div>
+
+      <!-- Actions -->
+      <div class="inv-form-actions">
+        <a href="{% url 'purchases:invoice_list' %}" class="btn btn-outline-secondary">
+          <i class="fa-solid fa-xmark"></i> إلغاء
+        </a>
+        <button type="submit" class="btn btn-save-invoice">
+          <i class="fa-solid fa-check"></i> حفظ الفاتورة
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ===== Sidebar: Summary ===== -->
+    <aside class="inv-summary">
+      <h5><i class="fa-solid fa-calculator"></i> ملخص الفاتورة</h5>
+      <div class="summary-row">
+        <span class="label">عدد الأصناف</span>
+        <span class="value" id="summaryCount">0</span>
+      </div>
+      <div class="summary-row">
+        <span class="label">الإجمالي الفرعي</span>
+        <span class="value" id="summarySubtotal">0.00 ج.م</span>
+      </div>
+      <div class="summary-row grand-total">
+        <span class="label">الإجمالي الكلي</span>
+        <span class="value" id="summaryTotal">0.00 ج.م</span>
+      </div>
+      <div class="summary-row remaining">
+        <span class="label">المدفوع</span>
+        <span class="value" id="summaryPaid">0.00 ج.م</span>
+      </div>
+      <div class="summary-row remaining">
+        <span class="label">المتبقي</span>
+        <span class="value" id="summaryRemaining">0.00 ج.م</span>
+      </div>
+      <small class="text-muted d-block mt-3" style="font-size:0.78rem;">
+        <i class="fa-solid fa-circle-info"></i>
+        الإجماليات محسوبة تلقائياً من الأصناف.
+      </small>
+    </aside>
+
+  </div>
+</form>
+
+<!-- ===== Empty row template ===== -->
+<template id="empty-row-template">
+  <tr class="item-row formset-row">
+    <td><span class="row-num">—</span></td>
+    <td data-label="المنتج">
+      {{ items_formset.empty_form.product }}
+      <div class="new-product-fields">
+        <div class="mb-2">
+          <label class="small-label">اسم المنتج الجديد</label>
+          {{ items_formset.empty_form.new_product_name }}
+        </div>
+        <div class="mb-2">
+          <label class="small-label">كود الصنف</label>
+          {{ items_formset.empty_form.new_product_sku }}
+        </div>
+        <div class="inv-grid" style="gap:8px">
+          <div>
+            <label class="small-label">التصنيف</label>
+            {{ items_formset.empty_form.new_product_category }}
+          </div>
+          <div>
+            <label class="small-label">الوحدة</label>
+            {{ items_formset.empty_form.new_product_unit }}
+          </div>
+        </div>
+      </div>
+    </td>
+    <td data-label="الكمية">{{ items_formset.empty_form.quantity }}</td>
+    <td data-label="الوحدة">{{ items_formset.empty_form.unit }}</td>
+    <td data-label="السعر">{{ items_formset.empty_form.unit_price }}</td>
+    <td data-label="حد التنبيه">{{ items_formset.empty_form.alert_threshold }}</td>
+    <td data-label="الإجمالي"><span class="row-subtotal">0.00</span></td>
+    <td data-label="حذف"><div class="delete-checkbox">{{ items_formset.empty_form.DELETE }}</div></td>
+    {{ items_formset.empty_form.id }}
+  </tr>
+</template>
+
+{% endblock %}
+
+{% block purchases_js %}
+<script>
+(function () {
+  const tbody = document.getElementById('items-table-body');
+  const addBtn = document.getElementById('add-item-btn');
+  const totalFormsInput = document.querySelector('#id_{{ items_formset.prefix }}-TOTAL_FORMS');
+  const template = document.getElementById('empty-row-template');
+
+  // ===== Helpers =====
+  function renumberRows() {
+    tbody.querySelectorAll('.item-row').forEach((row, i) => {
+      const num = row.querySelector('.row-num');
+      if (num) num.textContent = i + 1;
+    });
+  }
+
+  function recalcRow(row) {
+    const qty = parseFloat(row.querySelector('input[name$="-quantity"]')?.value) || 0;
+    const price = parseFloat(row.querySelector('input[name$="-unit_price"]')?.value) || 0;
+    const subtotal = qty * price;
+    const el = row.querySelector('.row-subtotal');
+    if (el) el.textContent = subtotal.toFixed(2);
+    return subtotal;
+  }
+
+  function recalcAll() {
+    let total = 0;
+    let count = 0;
+    tbody.querySelectorAll('.item-row').forEach(row => {
+      const del = row.querySelector('input[name$="-DELETE"]');
+      if (del && del.checked) return;
+      const sub = recalcRow(row);
+      total += sub;
+      if (sub > 0) count++;
+    });
+
+    const paid = parseFloat(document.querySelector('input[name="paid_amount"]')?.value) || 0;
+    const remaining = Math.max(0, total - paid);
+
+    document.getElementById('summaryCount').textContent = count;
+    document.getElementById('summarySubtotal').textContent = total.toFixed(2) + ' ج.م';
+    document.getElementById('summaryTotal').textContent = total.toFixed(2) + ' ج.م';
+    document.getElementById('summaryPaid').textContent = paid.toFixed(2) + ' ج.م';
+    document.getElementById('summaryRemaining').textContent = remaining.toFixed(2) + ' ج.م';
+  }
+
+  function setupProductToggle(select) {
+    const row = select.closest('.formset-row');
+    if (!row) return;
+
+    function toggle() {
+      const isNew = (select.value === '');
+      const div = row.querySelector('.new-product-fields');
+      if (!div) return;
+      div.classList.toggle('show', isNew);
+      div.querySelectorAll('input, select').forEach(i => i.disabled = !isNew);
+    }
+
+    select.addEventListener('change', toggle);
+    toggle();
+  }
+
+  function bindRowEvents(row) {
+    // Product toggle
+    const select = row.querySelector('select[name$="-product"]');
+    if (select) setupProductToggle(select);
+
+    // Live calc
+    row.querySelectorAll('input[name$="-quantity"], input[name$="-unit_price"]').forEach(inp => {
+      inp.addEventListener('input', () => recalcAll());
+    });
+
+    // Delete checkbox
+    const del = row.querySelector('input[name$="-DELETE"]');
+    if (del) del.addEventListener('change', recalcAll);
+  }
+
+  // ===== Add row =====
+  addBtn.addEventListener('click', function () {
+    const count = parseInt(totalFormsInput.value, 10);
+    const html = template.innerHTML.replace(/__prefix__/g, count);
+    const wrap = document.createElement('tbody');
+    wrap.innerHTML = html.trim();
+    const newRow = wrap.firstElementChild;
+    tbody.appendChild(newRow);
+    totalFormsInput.value = count + 1;
+    bindRowEvents(newRow);
+    renumberRows();
+    recalcAll();
+    newRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  // ===== Init =====
+  document.querySelectorAll('.formset-row').forEach(bindRowEvents);
+  const paidInput = document.querySelector('input[name="paid_amount"]');
+  if (paidInput) paidInput.addEventListener('input', recalcAll);
+  renumberRows();
+  recalcAll();
+})();
+</script>
+{% endblock %}

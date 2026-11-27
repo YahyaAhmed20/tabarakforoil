@@ -1,0 +1,196 @@
+/* ===== Generic Popup Form ===== */
+
+/* لو الصفحة دي بتفتح كـ popup، نخلي الخلفية أنيقة */
+body.popup-mode {
+  background: var(--bg-main);
+  padding: 20px;
+}
+
+.generic-form-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+
+.generic-form-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  width: 100%;
+  max-width: 600px;
+  overflow: hidden;
+  transition: var(--transition);
+}
+
+/* ===== Card Header ===== */
+.generic-form-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-main);
+}
+
+.generic-form-header .header-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  background: rgba(30, 58, 95, 0.1);
+  color: var(--primary);
+}
+
+.generic-form-header h4 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin: 0;
+}
+
+.generic-form-header .header-subtitle {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  margin: 3px 0 0 0;
+}
+
+/* ===== Card Body ===== */
+.generic-form-body {
+  padding: 24px;
+}
+
+/* Fields */
+.generic-form-body .form-label {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}
+
+.generic-form-body .form-label .required {
+  color: #ef4444;
+  margin-right: 2px;
+}
+
+.generic-form-body .form-control,
+.generic-form-body .form-select,
+.generic-form-body textarea {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  color: var(--text-dark);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.92rem;
+  transition: var(--transition);
+  width: 100%;
+}
+
+.generic-form-body .form-control:focus,
+.generic-form-body .form-select:focus,
+.generic-form-body textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
+}
+
+.generic-form-body .form-control::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+/* Errors */
+.generic-form-body .error-text {
+  color: #ef4444;
+  font-size: 0.8rem;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.generic-form-body .form-control.is-invalid {
+  border-color: #ef4444;
+}
+
+/* Help text */
+.generic-form-body .form-help {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-top: 6px;
+}
+
+/* ===== Actions ===== */
+.generic-form-actions {
+  display: flex;
+  gap: 10px;
+  padding-top: 20px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.generic-form-actions .btn {
+  padding: 10px 22px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: var(--transition);
+}
+
+.btn-save-custom {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  box-shadow: 0 3px 10px rgba(30, 58, 95, 0.2);
+}
+
+.btn-save-custom:hover {
+  background: var(--primary-light);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(30, 58, 95, 0.3);
+  color: #fff;
+}
+
+.btn-close-custom {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1.5px solid var(--border);
+}
+
+.btn-close-custom:hover {
+  background: var(--bg-main);
+  color: var(--text-dark);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 576px) {
+  .generic-form-header {
+    padding: 16px 18px;
+  }
+
+  .generic-form-header h4 {
+    font-size: 1.05rem;
+  }
+
+  .generic-form-body {
+    padding: 18px;
+  }
+
+  .generic-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .generic-form-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -1,0 +1,129 @@
+/* ===== Supplier List — تخصيصات فوق category_list.css ===== */
+
+/* عرض الرصيد */
+.balance-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.balance-cell.positive {
+  color: #10b981;
+}
+
+.balance-cell.negative {
+  color: #ef4444;
+}
+
+.balance-cell.zero {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Badge للمورد النشط/غير النشط */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.status-badge.active {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+
+.status-badge.inactive {
+  background: rgba(148, 163, 184, 0.15);
+  color: #64748b;
+}
+
+/* KPI cards (نفس plist-kpi لكن حجم أصغر) */
+.splist-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.splist-kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: var(--transition);
+  box-shadow: var(--shadow-sm);
+}
+
+.splist-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.splist-kpi .kpi-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+.splist-kpi.kpi-count .kpi-icon {
+  background: rgba(59, 130, 246, 0.12);
+  color: #3b82f6;
+}
+
+.splist-kpi.kpi-balance .kpi-icon {
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+}
+
+.splist-kpi .kpi-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  line-height: 1.2;
+}
+
+.splist-kpi .kpi-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .splist-kpi-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .splist-kpi {
+    padding: 14px;
+    gap: 12px;
+  }
+  .splist-kpi .kpi-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 1.1rem;
+  }
+  .splist-kpi .kpi-value {
+    font-size: 1.2rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .splist-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,174 @@
+{% extends "inventory/base_inventory.html" %}
+{% load static %}
+
+{% block inventory_css %}
+<link rel="stylesheet" href="{% static 'css/category_list.css' %}">
+{% endblock %}
+
+{% block inventory_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="list-page-header">
+  <div class="header-info">
+    <h2><i class="fa-solid fa-tags"></i> التصنيفات</h2>
+    <span class="count-badge">
+      <i class="fa-solid fa-layer-group"></i>
+      {{ categories|length }} تصنيف
+    </span>
+  </div>
+  <a href="{% url 'inventory:category_add' %}" class="btn-add">
+    <i class="fa-solid fa-plus"></i> إضافة تصنيف
+  </a>
+</div>
+
+<!-- ===== Toolbar: Search ===== -->
+<div class="list-toolbar">
+  <form method="get" class="search-form">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input type="text" name="q" value="{{ request.GET.q }}"
+           placeholder="ابحث بالاسم أو الوصف...">
+  </form>
+  {% if request.GET.q %}
+  <a href="{% url 'inventory:category_list' %}" class="btn-search">
+    <i class="fa-solid fa-xmark"></i> مسح البحث
+  </a>
+  {% endif %}
+</div>
+
+<!-- ===== Table ===== -->
+<div class="list-table-wrapper">
+  <table class="list-table">
+    <thead>
+      <tr>
+        <th>الاسم</th>
+        <th>الوصف</th>
+        <th width="120">إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cat in categories %}
+      <tr>
+        <td data-label="الاسم">
+          <div class="cat-name">
+            <div class="cat-avatar">{{ cat.name|first|upper }}</div>
+            <span class="cat-text">{{ cat.name }}</span>
+          </div>
+        </td>
+        <td data-label="الوصف">
+          <span class="cat-description">{{ cat.description|default:"—" }}</span>
+        </td>
+        <td data-label="">
+          <div class="action-group">
+            <a href="{% url 'inventory:category_edit' cat.pk %}"
+               class="btn-icon edit" title="تعديل">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </a>
+            <button type="button"
+                    class="btn-icon delete"
+                    title="حذف"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteModal"
+                    data-cat-id="{{ cat.pk }}"
+                    data-cat-name="{{ cat.name }}">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="3">
+          <div class="empty-state-list">
+            <i class="fa-solid fa-tags"></i>
+            <h4>لا توجد تصنيفات بعد</h4>
+            <p>ابدأ بإضافة أول تصنيف لمخزونك</p>
+            <a href="{% url 'inventory:category_add' %}" class="btn-add">
+              <i class="fa-solid fa-plus"></i> إضافة تصنيف
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Pagination ===== -->
+{% if is_paginated %}
+<div class="pagination-wrapper">
+  <ul class="pagination-custom">
+    {% if page_obj.has_previous %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        <i class="fa-solid fa-chevron-right"></i> السابق
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled"><i class="fa-solid fa-chevron-right"></i> السابق</span></li>
+    {% endif %}
+
+    <li><span class="page-btn active">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+    {% if page_obj.has_next %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        التالي <i class="fa-solid fa-chevron-left"></i>
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled">التالي <i class="fa-solid fa-chevron-left"></i></span></li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+<!-- ===== Delete Modal ===== -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="deleteForm">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            تأكيد الحذف
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>هل أنت متأكد من حذف هذا التصنيف؟</p>
+          <div class="cat-to-delete" id="catToDeleteName">—</div>
+          <small class="text-muted d-block mt-3">
+            <i class="fa-solid fa-circle-info"></i>
+            لا يمكن التراجع عن هذه العملية.
+          </small>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            إلغاء
+          </button>
+          <button type="submit" class="btn btn-danger">
+            <i class="fa-solid fa-trash"></i> نعم، احذف
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block inventory_js %}
+<script>
+  // ===== Delete Modal: تعبئة البيانات =====
+  const deleteModal = document.getElementById('deleteModal');
+  deleteModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    const catId = button.dataset.catId;
+    const catName = button.dataset.catName;
+
+    document.getElementById('catToDeleteName').textContent = catName;
+    document.getElementById('deleteForm').action = `/inventory/categories/${catId}/delete/`;
+  });
+</script>
+{% endblock %}

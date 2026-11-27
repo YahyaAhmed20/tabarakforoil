@@ -1,0 +1,36 @@
+/* ===== Unit List — تخصيصات فوق category_list.css ===== */
+
+/* Badge لمعامل التحويل */
+.conversion-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+/* الوحدة الأساسية (factor = 1) */
+.conversion-badge.base-unit {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+
+.conversion-badge.base-unit i {
+  font-size: 0.7rem;
+}
+
+/* Symbol column */
+.unit-symbol {
+  font-family: 'Courier New', monospace;
+  font-size: 0.82rem;
+  background: var(--bg-main);
+  color: var(--text-muted);
+  padding: 3px 8px;
+  border-radius: 4px;
+  display: inline-block;
+  font-weight: 600;
+}

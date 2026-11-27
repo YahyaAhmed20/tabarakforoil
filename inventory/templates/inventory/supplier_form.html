@@ -1,0 +1,145 @@
+{% extends "inventory/base_inventory.html" %}
+{% load static %}
+
+{% block inventory_css %}
+<link rel="stylesheet" href="{% static 'css/product_form.css' %}">
+<link rel="stylesheet" href="{% static 'css/supplier_form.css' %}">
+{% endblock %}
+
+{% block inventory_content %}
+
+<!-- ===== Breadcrumb ===== -->
+<nav class="product-breadcrumb">
+  <a href="{% url 'inventory:supplier_list' %}">
+    <i class="fa-solid fa-truck-field"></i> الموردين
+  </a>
+  <i class="fa-solid fa-chevron-left"></i>
+  <span>{% if form.instance.pk %}تعديل{% else %}إضافة جديد{% endif %}</span>
+</nav>
+
+<!-- ===== Page Header ===== -->
+<div class="product-form-header supplier-form-header">
+  <div class="pf-icon {% if form.instance.pk %}icon-edit{% else %}icon-create{% endif %}">
+    <i class="fa-solid {% if form.instance.pk %}fa-pen-to-square{% else %}fa-truck-field{% endif %}"></i>
+  </div>
+  <div>
+    <h2>{% if form.instance.pk %}تعديل مورد{% else %}إضافة مورد جديد{% endif %}</h2>
+    <p class="pf-subtitle">
+      {% if form.instance.pk %}
+        قم بتعديل بيانات المورد ثم اضغط حفظ
+      {% else %}
+        أدخل بيانات المورد لإضافته إلى النظام
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- ===== Form ===== -->
+<form method="post" class="product-form-container">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="form-section">
+    <div class="alert alert-danger small">
+      {{ form.non_field_errors.0 }}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ===== Section 1: البيانات الأساسية ===== -->
+  <div class="form-section">
+    <div class="form-section-title">
+      <i class="fa-solid fa-building"></i>
+      البيانات الأساسية
+    </div>
+    <div class="form-grid">
+      {% for field in form %}
+        {% if field.name in "name,company_name,contact_person" %}
+        <div>
+          <label class="form-label" for="{{ field.id_for_label }}">
+            {{ field.label }}
+            {% if field.field.required %}<span class="required">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% if field.errors %}
+          <div class="error-text"><i class="fa-solid fa-circle-exclamation"></i> {{ field.errors.0 }}</div>
+          {% endif %}
+          {% if field.help_text %}
+          <div class="form-help"><i class="fa-solid fa-circle-info"></i> {{ field.help_text }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ===== Section 2: بيانات التواصل ===== -->
+  <div class="form-section">
+    <div class="form-section-title">
+      <i class="fa-solid fa-address-book"></i>
+      بيانات التواصل
+    </div>
+    <div class="form-grid">
+      {% for field in form %}
+        {% if field.name in "phone,email,address" %}
+        <div class="{% if field.name == 'address' %}form-full{% endif %}">
+          <label class="form-label" for="{{ field.id_for_label }}">
+            {{ field.label }}
+            {% if field.field.required %}<span class="required">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% if field.errors %}
+          <div class="error-text"><i class="fa-solid fa-circle-exclamation"></i> {{ field.errors.0 }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ===== Section 3: البيانات المالية والإضافية ===== -->
+  <div class="form-section">
+    <div class="form-section-title">
+      <i class="fa-solid fa-coins"></i>
+      البيانات المالية والإضافية
+    </div>
+    <div class="form-grid">
+      {% for field in form %}
+        {% if field.name not in "name,company_name,contact_person,phone,email,address" %}
+        <div class="{% if field.field.widget.input_type == 'textarea' %}form-full{% endif %}">
+          {% if field.field.widget.input_type == 'checkbox' %}
+            <label class="form-check-custom" for="{{ field.id_for_label }}">
+              {{ field }}
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            </label>
+          {% else %}
+            <label class="form-label" for="{{ field.id_for_label }}">
+              {{ field.label }}
+              {% if field.field.required %}<span class="required">*</span>{% endif %}
+            </label>
+            {{ field }}
+          {% endif %}
+          {% if field.errors %}
+          <div class="error-text"><i class="fa-solid fa-circle-exclamation"></i> {{ field.errors.0 }}</div>
+          {% endif %}
+          {% if field.help_text %}
+          <div class="form-help"><i class="fa-solid fa-circle-info"></i> {{ field.help_text }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ===== Actions ===== -->
+  <div class="product-form-actions">
+    <button type="submit" class="btn btn-save-product">
+      <i class="fa-solid fa-check"></i> حفظ المورد
+    </button>
+    <a href="{% url 'inventory:supplier_list' %}" class="btn btn-outline-secondary">
+      <i class="fa-solid fa-xmark"></i> إلغاء
+    </a>
+  </div>
+</form>
+
+{% endblock %}

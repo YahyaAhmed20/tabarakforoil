@@ -1,0 +1,280 @@
+/* ===== Product Form Page ===== */
+
+/* Breadcrumb */
+.product-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.product-breadcrumb a {
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.product-breadcrumb a:hover {
+  color: var(--primary);
+}
+
+.product-breadcrumb i {
+  font-size: 0.7rem;
+  opacity: 0.6;
+}
+
+/* Page Header */
+.product-form-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.product-form-header .pf-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.product-form-header .pf-icon.icon-create {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+
+.product-form-header .pf-icon.icon-edit {
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
+}
+
+.product-form-header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin: 0;
+}
+
+.product-form-header .pf-subtitle {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 4px 0 0 0;
+}
+
+/* ===== Form Container ===== */
+.product-form-container {
+  max-width: 900px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: var(--transition);
+}
+
+/* Section */
+.form-section {
+  padding: 24px 28px;
+  border-bottom: 1px solid var(--border);
+}
+
+.form-section:last-of-type {
+  border-bottom: none;
+}
+
+.form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.form-section-title i {
+  color: var(--accent);
+  font-size: 1rem;
+}
+
+/* Grid: 2 columns */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+}
+
+.form-grid .form-full {
+  grid-column: 1 / -1;
+}
+
+/* Fields */
+.form-section .form-label {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.form-section .form-label .required {
+  color: #ef4444;
+  margin-right: 2px;
+}
+
+.form-section .form-control,
+.form-section .form-select,
+.form-section textarea {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  color: var(--text-dark);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.92rem;
+  transition: var(--transition);
+  width: 100%;
+}
+
+.form-section .form-control:focus,
+.form-section .form-select:focus,
+.form-section textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
+}
+
+.form-section .form-control::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+/* Error */
+.form-section .error-text {
+  color: #ef4444;
+  font-size: 0.8rem;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.form-section .form-control.is-invalid,
+.form-section .form-select.is-invalid {
+  border-color: #ef4444;
+}
+
+/* Help text */
+.form-section .form-help {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  margin-top: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+/* Checkbox (is_active, is_serialized, etc.) */
+.form-check-custom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-main);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.form-check-custom:hover {
+  border-color: var(--primary);
+}
+
+.form-check-custom input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.form-check-custom label {
+  margin: 0;
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+/* Actions */
+.product-form-actions {
+  display: flex;
+  gap: 10px;
+  padding: 20px 28px;
+  background: var(--bg-main);
+  border-top: 1px solid var(--border);
+}
+
+.product-form-actions .btn {
+  padding: 10px 24px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: var(--transition);
+}
+
+.btn-save-product {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  box-shadow: 0 3px 10px rgba(30, 58, 95, 0.2);
+}
+
+.btn-save-product:hover {
+  background: var(--primary-light);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(30, 58, 95, 0.3);
+  color: #fff;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .product-form-header h2 {
+    font-size: 1.25rem;
+  }
+
+  .product-form-header .pf-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 1.1rem;
+  }
+
+  .form-section {
+    padding: 18px 20px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .product-form-actions {
+    flex-direction: column-reverse;
+    padding: 16px 20px;
+  }
+
+  .product-form-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

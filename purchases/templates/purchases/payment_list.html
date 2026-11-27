@@ -1,0 +1,225 @@
+{% extends "purchases/base_purchases.html" %}
+{% load static %}
+
+{% block purchases_css %}
+<link rel="stylesheet" href="{% static 'css/invoice_list.css' %}">
+<link rel="stylesheet" href="{% static 'css/payment_list.css' %}">
+{% endblock %}
+
+{% block purchases_content %}
+
+<!-- ===== Page Header ===== -->
+<div class="inv-header">
+  <h2><i class="fa-solid fa-money-bill-transfer"></i> دفعات الموردين</h2>
+  <a href="{% url 'purchases:payment_add' %}" class="btn-add-invoice">
+    <i class="fa-solid fa-plus"></i> تسجيل دفعة جديدة
+  </a>
+</div>
+
+<!-- ===== KPI Cards ===== -->
+<div class="inv-kpi-grid">
+  <div class="inv-kpi kpi-total">
+    <div class="kpi-icon"><i class="fa-solid fa-receipt"></i></div>
+    <div>
+      <div class="kpi-value">{{ page_obj.paginator.count|default:payments|length }}</div>
+      <div class="kpi-label">إجمالي الدفعات</div>
+    </div>
+  </div>
+  <div class="inv-kpi kpi-paid">
+    <div class="kpi-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+    <div>
+      <div class="kpi-value">{{ total_amount|default:"—" }}</div>
+      <div class="kpi-label">إجمالي المدفوع</div>
+    </div>
+  </div>
+  <div class="inv-kpi kpi-remaining">
+    <div class="kpi-icon"><i class="fa-solid fa-calendar-day"></i></div>
+    <div>
+      <div class="kpi-value">{{ this_month_total|default:"—" }}</div>
+      <div class="kpi-label">هذا الشهر</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Toolbar: Search ===== -->
+<div class="inv-toolbar">
+  <form method="get" class="inv-search-form">
+    <div class="inv-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" name="q" value="{{ request.GET.q }}"
+             placeholder="ابحث باسم المورد أو رقم الفاتورة...">
+    </div>
+    <button type="submit" class="btn-filter">
+      <i class="fa-solid fa-filter"></i> بحث
+    </button>
+    {% if request.GET.q %}
+    <a href="{% url 'purchases:payment_list' %}" class="btn-reset">
+      <i class="fa-solid fa-xmark"></i> مسح
+    </a>
+    {% endif %}
+  </form>
+</div>
+
+<!-- ===== Table ===== -->
+<div class="inv-table-wrapper">
+  <table class="inv-table">
+    <thead>
+      <tr>
+        <th>المورد</th>
+        <th>الفاتورة المرتبطة</th>
+        <th>المبلغ المدفوع</th>
+        <th>تاريخ الدفع</th>
+        <th>ملاحظات</th>
+        <th width="80">إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pay in payments %}
+      <tr>
+        <td data-label="المورد">
+          <div class="payment-supplier">
+            <div class="sup-avatar">{{ pay.supplier.name|first|upper }}</div>
+            <strong>{{ pay.supplier.name }}</strong>
+          </div>
+        </td>
+        <td data-label="الفاتورة">
+          {% if pay.invoice %}
+            <a href="{% url 'purchases:invoice_edit' pay.invoice.pk %}" class="invoice-link-badge">
+              <i class="fa-solid fa-link"></i> {{ pay.invoice.invoice_number }}
+            </a>
+          {% else %}
+            <span class="general-payment-badge">
+              <i class="fa-solid fa-minus"></i> دفعة عامة
+            </span>
+          {% endif %}
+        </td>
+        <td data-label="المبلغ">
+          <span class="payment-amount">
+            <i class="fa-solid fa-arrow-up"></i>
+            {{ pay.amount|floatformat:2 }} ج.م
+          </span>
+        </td>
+        <td data-label="التاريخ">
+          <span class="payment-date">
+            <i class="fa-solid fa-calendar"></i>
+            {{ pay.date|date:"Y-m-d" }}
+          </span>
+        </td>
+        <td data-label="ملاحظات">
+          <span class="notes-cell" title="{{ pay.notes|default:'' }}">
+            {{ pay.notes|default:"—" }}
+          </span>
+        </td>
+        <td data-label="">
+          <div class="inv-actions">
+            <button type="button"
+                    class="btn-icon-sm delete" title="حذف"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deletePaymentModal"
+                    data-supplier="{{ pay.supplier.name }}"
+                    data-amount="{{ pay.amount|floatformat:2 }}"
+                    data-invoice="{% if pay.invoice %}{{ pay.invoice.invoice_number }}{% else %}دفعة عامة{% endif %}"
+                    data-delete-url="{% url 'purchases:payment_delete' pay.pk %}">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="6">
+          <div class="inv-empty">
+            <i class="fa-solid fa-wallet"></i>
+            <h4>لا توجد دفعات مسجلة</h4>
+            <p>ابدأ بتسجيل أول دفعة لمورد</p>
+            <a href="{% url 'purchases:payment_add' %}" class="btn-add-invoice">
+              <i class="fa-solid fa-plus"></i> تسجيل دفعة
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Pagination ===== -->
+{% if is_paginated %}
+<div class="inv-pagination">
+  <ul>
+    {% if page_obj.has_previous %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        <i class="fa-solid fa-chevron-right"></i> السابق
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled"><i class="fa-solid fa-chevron-right"></i> السابق</span></li>
+    {% endif %}
+
+    <li><span class="page-btn active">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+
+    {% if page_obj.has_next %}
+    <li>
+      <a class="page-btn" href="?page={{ page_obj.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}">
+        التالي <i class="fa-solid fa-chevron-left"></i>
+      </a>
+    </li>
+    {% else %}
+    <li><span class="page-btn disabled">التالي <i class="fa-solid fa-chevron-left"></i></span></li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+
+<!-- ===== Delete Modal ===== -->
+<div class="modal fade" id="deletePaymentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post" id="deletePaymentForm">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            تأكيد حذف الدفعة
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p>هل أنت متأكد من حذف هذه الدفعة؟</p>
+          <div class="invoice-to-delete">
+            <strong id="paySupplier">—</strong>
+            <small id="payDetails">—</small>
+          </div>
+          <div class="alert alert-warning small mt-3 mb-0">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <strong>تنبيه:</strong> سيتم إعادة احتساب رصيد الفاتورة.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            إلغاء
+          </button>
+          <button type="submit" class="btn btn-danger">
+            <i class="fa-solid fa-trash"></i> نعم، احذف
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block purchases_js %}
+<script>
+  const deleteModal = document.getElementById('deletePaymentModal');
+  deleteModal.addEventListener('show.bs.modal', function (event) {
+    const btn = event.relatedTarget;
+    document.getElementById('paySupplier').textContent = btn.dataset.supplier;
+    document.getElementById('payDetails').textContent =
+      btn.dataset.amount + ' ج.م — ' + btn.dataset.invoice;
+    document.getElementById('deletePaymentForm').action = btn.dataset.deleteUrl;
+  });
+</script>
+{% endblock %}
