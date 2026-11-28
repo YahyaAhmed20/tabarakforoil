@@ -20,6 +20,7 @@ urlpatterns = [
     path('reports/financial/', views.FinancialReportsView.as_view(), name='financial_reports'),
     path('buyers-log/', views.BuyersLogView.as_view(), name='buyers_log'),
     path('reports/comprehensive/', views.ComprehensiveReportsView.as_view(), name='comprehensive_reports'),
+    path('invoice/<int:pk>/delete/', views.SaleInvoiceDeleteView.as_view(), name='invoice_delete'),
 
 
 ]

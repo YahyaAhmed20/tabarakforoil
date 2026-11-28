@@ -220,7 +220,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <input type="text" id="order-filter" class="mb-3" placeholder="بحث برقم الفاتورة أو اسم المشتري...">
+        <input type="text" id="order-filter" class="mb-3 form-control" placeholder="بحث برقم الفاتورة أو اسم المشتري...">
         <div style="max-height: 50vh; overflow-y: auto;">
           <table class="table table-sm table-hover mb-0">
             <thead class="table-light sticky-top">
@@ -230,6 +230,7 @@
                 <th>الإجمالي</th>
                 <th>الدفع</th>
                 <th>الوقت</th>
+                <th width="50">إجراءات</th>
               </tr>
             </thead>
             <tbody id="orders-tbody">
@@ -252,9 +253,18 @@
                   {% endif %}
                 </td>
                 <td class="small text-muted">{{ inv.created_at|time:"H:i" }}</td>
+                <td>
+                  <form method="post" action="{% url 'sales:invoice_delete' inv.pk %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm p-1"
+                            onclick="return confirm('هل أنت متأكد من حذف هذه الفاتورة؟ سيتم إرجاع المخزون وخصم المبلغ من الخزنة.');">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </form>
+                </td>
               </tr>
               {% empty %}
-              <tr><td colspan="5" class="text-center text-muted py-4">
+              <tr><td colspan="6" class="text-center text-muted py-4">
                 <i class="fa-solid fa-receipt fa-2x mb-2 opacity-50 d-block"></i>
                 لا توجد أوردرات في هذه الوردية بعد
               </td></tr>

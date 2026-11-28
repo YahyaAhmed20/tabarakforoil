@@ -297,7 +297,7 @@
   </div>
 </div>
 
-<!-- ===== Details: Safe ===== -->
+<!-- ===== Details: Safe (المعدل) ===== -->
 <div class="collapse" id="safe-details">
   <div class="cr-detail-section">
     <div class="card-header-custom">
@@ -317,10 +317,23 @@
           {% endif %}
         </span>
       </li>
+
+      <!-- ✅ إضافة: المبيعات النقدية المدفوعة -->
       <li>
-        <span class="label"><i class="fa-solid fa-money-bill-wave" style="color:#10b981;margin-left:8px;"></i> المبيعات النقدية</span>
-        <span class="value success-value">{{ sales_stats.cash_sales|floatformat:2 }} ج.م</span>
+        <span class="label"><i class="fa-solid fa-money-bill-wave" style="color:#10b981;margin-left:8px;"></i> المبيعات النقدية (المدفوع)</span>
+        <span class="value success-value">
+          {{ cash_paid_total|default:sales_stats.cash_sales|floatformat:2 }} ج.م
+        </span>
       </li>
+
+      <!-- ✅ إضافة: سداد ديون العملاء -->
+      <li>
+        <span class="label"><i class="fa-solid fa-hand-holding-dollar" style="color:#f59e0b;margin-left:8px;"></i> سداد ديون عملاء</span>
+        <span class="value warning-value">
+          {{ customer_payments_total|default:0|floatformat:2 }} ج.م
+        </span>
+      </li>
+
       <li class="total">
         <span class="label"><i class="fa-solid fa-calculator" style="margin-left:8px;"></i> الإجمالي المتوقع</span>
         <span class="value">{{ current_safe_balance|floatformat:2 }} ج.م</span>

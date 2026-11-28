@@ -689,7 +689,7 @@ class ComprehensiveReportsView(CRUDMixin, View):
 
         # === 5. إحصائيات المخزون والمشتريات ===
         inventory_value = Product.objects.filter(is_active=True).aggregate(
-            value=Sum(F('cost_price') * F('alert_threshold'))
+            value=Sum(F('cost_price') * F('alert_threshold')) # حساب تقريبي سريع
         )['value'] or 0
 
         supplier_debts_items = PurchaseItem.objects.filter(
@@ -770,7 +770,17 @@ class ComprehensiveReportsView(CRUDMixin, View):
             .order_by('-end_time')[:5]
         )
 
-        # === 11. رصيد الخزنة الحالي ===
+        # === 11. حركة الخزنة (المدفوع نقداً + سداد العملاء) ===
+        # ✅ نحسبهم بره بلوك current_period عشان يشتغلوا في كل الحالات
+        cash_paid_total = invoices_qs.filter(
+            payment_method='CASH'
+        ).aggregate(total=Sum('paid_amount'))['total'] or Decimal('0')
+
+        customer_payments_total = CustomerPayment.objects.filter(
+            date__range=[date_from, date_to],
+        ).aggregate(total=Sum('amount'))['total'] or Decimal('0')
+
+        # === 12. رصيد الخزنة الحالي ===
         active_shift = Shift.objects.filter(
             user=request.user, is_active=True
         ).first()
@@ -780,32 +790,32 @@ class ComprehensiveReportsView(CRUDMixin, View):
         ).order_by('-end_time').first()
 
         if current_period:
-            period_cash_sales = invoices_qs.filter(
-                payment_method='CASH'
-            ).aggregate(total=Sum('paid_amount'))['total'] or Decimal('0')
-
-            period_customer_payments = CustomerPayment.objects.filter(
-                date__range=[date_from, date_to],
-            ).aggregate(total=Sum('amount'))['total'] or Decimal('0')
-
+            # ✅ invoices_qs مفلتر بالفعل بـ is_active=True من فوق
             current_safe_balance = (
                 (current_period.opening_safe_balance or Decimal('0'))
-                + period_cash_sales
-                + period_customer_payments
+                + cash_paid_total
+                + customer_payments_total
             )
         else:
             current_safe_balance = Decimal('0')
             if active_shift:
+                # ✅ فلتر is_active=True عشان لو مسحت فاتورة من الوردية النشطة تنقص فوراً
                 current_cash_sales = SaleInvoice.objects.filter(
-                    shift=active_shift, payment_method='CASH'
+                    shift=active_shift,
+                    payment_method='CASH',
+                    is_active=True,
                 ).aggregate(total=Sum('paid_amount'))['total'] or 0
+
                 current_safe_balance = (
                     (active_shift.opening_cash or 0) + current_cash_sales
                 )
             elif last_closed_shift:
                 current_safe_balance = last_closed_shift.closing_cash or 0
 
-        # === 12. السياق ===
+        # === 13. إضافة cash_paid جوه sales_stats للقالب ===
+        sales_stats['cash_paid'] = cash_paid_total
+
+        # === 14. السياق ===
         context = {
             'current_period': current_period,
             'all_periods': FinancialPeriod.objects.all().order_by('-start_date'),
@@ -835,6 +845,9 @@ class ComprehensiveReportsView(CRUDMixin, View):
             'current_safe_balance': current_safe_balance,
             'active_shift': active_shift,
             'last_closed_shift': last_closed_shift,
+            # ✅ المتغيرات الجديدة للقالب
+            'cash_paid_total': cash_paid_total,
+            'customer_payments_total': customer_payments_total,
         }
         return render(request, 'sales/comprehensive_reports.html', context)
 
@@ -924,3 +937,39 @@ class ComprehensiveReportsView(CRUDMixin, View):
             return redirect('sales:comprehensive_reports')
 
         return redirect('sales:comprehensive_reports')
+    
+# أضف هذا الكلاس في sales/views.py
+
+class SaleInvoiceDeleteView(CRUDMixin, View):
+    permission_required = 'sales.delete_saleinvoice'
+
+    @transaction.atomic
+    def post(self, request, pk):
+        invoice = get_object_or_404(SaleInvoice, pk=pk, is_active=True)
+        
+        # 1. إرجاع المخزون (Reverse Stock Movement)
+        for item in invoice.items.all():
+            StockMovement.objects.create(
+                movement_type=StockMovement.MovementType.IN, # حركة وارد لإرجاع البضاعة للمخزن
+                product=item.product,
+                quantity=item.quantity,
+                unit=item.product.base_unit,
+                reference_model='SaleInvoiceDelete',
+                reference_id=invoice.pk,
+                notes=f"إرجاع مخزون بسبب حذف فاتورة #{invoice.invoice_number}",
+                created_by=request.user,
+                updated_by=request.user,
+            )
+
+        # 2. إرجاع رصيد العميل لو كانت الفاتورة آجل (Reverse Customer Balance)
+        if invoice.payment_method == SaleInvoice.PaymentMethod.CREDIT and invoice.customer:
+            invoice.customer.current_balance -= invoice.remaining_amount
+            invoice.customer.save(update_fields=['current_balance'])
+
+        # 3. الحذف الناعم للفاتورة (Soft Delete)
+        invoice.soft_delete(user=request.user)
+        
+        messages.success(request, f'تم حذف الفاتورة #{invoice.invoice_number} بنجاح وإرجاع المخزون والأرصدة.')
+        
+        # العودة لنفس الصفحة اللي المستخدم كان فيها
+        return redirect(request.META.get('HTTP_REFERER', 'sales:pos'))
