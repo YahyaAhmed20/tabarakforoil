@@ -40,10 +40,19 @@ class UnitForm(forms.ModelForm):
 
 
 class ProductForm(forms.ModelForm):
+    def clean_image(self):
+        image = self.cleaned_data.get('image')
+        if image and hasattr(image, 'size'):
+            if image.size > 5 * 1024 * 1024:
+                raise forms.ValidationError('??? ?????? ??? ?? ?? ?????? 5MB.')
+            content_type = getattr(image, 'content_type', '')
+            if content_type and not content_type.startswith('image/'):
+                raise forms.ValidationError('??? ?? ???? ????? ????.')
+        return image
+
     class Meta:
         model = Product
-        # تم إزالة 'image' لأننا نستخدم صوراً تلقائية ديناميكية
-        fields = ['sku', 'name', 'category', 'base_unit', 'sale_price', 'cost_price', 'alert_threshold']
+        fields = ['sku', 'name', 'category', 'base_unit', 'sale_price', 'cost_price', 'alert_threshold', 'image']
         widgets = {
             'sku': forms.TextInput(attrs={'class': 'form-control'}),
             'name': forms.TextInput(attrs={'class': 'form-control'}),
@@ -52,6 +61,7 @@ class ProductForm(forms.ModelForm):
             'sale_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'cost_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'alert_threshold': forms.NumberInput(attrs={'class': 'form-control'}),
+            'image': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
         }
 
     def __init__(self, *args, **kwargs):

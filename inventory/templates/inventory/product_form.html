@@ -34,7 +34,7 @@
 </div>
 
 <!-- ===== Form ===== -->
-<form method="post" class="product-form-container">
+<form method="post" class="product-form-container" enctype="multipart/form-data">
   {% csrf_token %}
 
   {% if form.non_field_errors %}

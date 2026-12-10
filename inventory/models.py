@@ -122,6 +122,10 @@ class Product(AuditModel, SoftDeleteModel):
         default=10, verbose_name='حد التنبيه',
         help_text='تنبيه عند وصول المخزون لهذا الرقم'
     )
+    image = models.ImageField(
+        upload_to='products/', blank=True, null=True,
+        verbose_name='صورة المنتج'
+    )
 
     class Meta:
         verbose_name = 'منتج'
@@ -133,23 +137,13 @@ class Product(AuditModel, SoftDeleteModel):
 
     @property
     def get_display_image(self):
-        """توليد رابط صورة تلقائية بناءً على اسم المنتج"""
-        # نستخدم خدمة Placehold.co لأنها سريعة جداً ومستقرة
-        # نلون الخلفية بناءً على أول حرف في اسم المنتج لتمييز المنتجات بصرياً
-        color_hash = hashlib.md5(self.name.encode('utf-8')).hexdigest()[:6]
+        if self.image:
+            try:
+                return self.image.url
+            except Exception:
+                pass
+        return "https://placehold.co/300x200/e9ecef/6c757d?text=No+Image"
 
-        # تقصير الاسم ليظهر في الصورة
-        short_name = self.name[:15] + "..." if len(self.name) > 15 else self.name
-
-        # ترميز الاسم لدعم العربية والمسافات والرموز في URL
-        encoded_name = quote(short_name, safe='')
-
-        return (
-            f"https://placehold.co/300x200/{color_hash}/ffffff"
-            f"?text={encoded_name}&font=roboto"
-        )
-        
-        
     @property
     def current_stock(self):
         """حساب المخزون الحالي ديناميكياً بناءً على حركات المخزون"""
